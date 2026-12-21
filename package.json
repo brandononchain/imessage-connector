@@ -1,0 +1,37 @@
+{
+  "name": "imessage-connector",
+  "version": "0.2.0",
+  "description": "MCP connector for iMessage and SMS on a Mac paired with your iPhone: send to any number, attachments, instant alerts.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "imessage-connector": "dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "start": "node dist/index.js",
+    "start:http": "node dist/index.js --http",
+    "test": "tsc && node --test --test-concurrency=1 test/*.test.mjs",
+    "prepare": "tsc"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.17.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0"
+  },
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/brandononchain/imessage-connector.git"
+  }
+}
