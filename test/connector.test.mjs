@@ -34,6 +34,10 @@ function setup() {
     IMESSAGE_OUTBOX_DIR: join(dir, "outbox"),
     IMESSAGE_FAKE_LOG: join(dir, "sends.log"),
     IMESSAGE_DELIVERY_TIMEOUT_MS: "5000",
+    IMESSAGE_STATE_DIR: join(dir, "state"),
+    IMESSAGE_CONTACTS_DIR: join(dir, "contacts"),
+    IMESSAGE_QUIET_HOURS: "off",
+    IMESSAGE_NEW_RECIPIENT_INTERVAL_SEC: "0",
   };
   const sends = () =>
     existsSync(env.IMESSAGE_FAKE_LOG) ? readFileSync(env.IMESSAGE_FAKE_LOG, "utf8").trim().split("\n").map(JSON.parse) : [];
@@ -70,11 +74,15 @@ test("tool list; read-only hides send_message", async () => {
   const c = await connect(env);
   const names = (await c.listTools()).tools.map((t) => t.name).sort();
   assert.deepEqual(names, [
-    "get_attachment", "get_latest_message_id", "get_message", "list_chats",
-    "read_messages", "search_messages", "send_message", "wait_for_messages",
+    "cancel_send", "get_attachment", "get_audit_log", "get_connector_status", "get_latest_message_id",
+    "get_message", "get_send_status", "list_chats", "list_outbox", "opt_out", "read_messages",
+    "search_contacts", "search_messages", "send_message", "transcribe_attachment", "wait_for_messages",
   ]);
+  const prompts = (await c.listPrompts()).prompts.map((p) => p.name).sort();
+  assert.deepEqual(prompts, ["follow_ups", "inbox_triage", "outreach"]);
   const ro = await connect({ ...env, IMESSAGE_READ_ONLY: "1" });
-  assert.ok(!(await ro.listTools()).tools.some((t) => t.name === "send_message"));
+  const roTools = (await ro.listTools()).tools.map((t) => t.name);
+  for (const t of ["send_message", "cancel_send", "opt_out"]) assert.ok(!roTools.includes(t));
 });
 
 test("reading: chats, threads, search, attachments", async () => {
@@ -144,7 +152,8 @@ test("new number not on iMessage falls back to SMS", async () => {
   assert.equal(known.data.fell_back_to_sms, false);
 
   const broken = await call(c, "send_message", { to: "+15550009999", text: "x" });
-  assert.match(broken.error, /Can't get participant/);
+  assert.equal(broken.data.status, "failed");
+  assert.match(broken.data.error, /Can't get participant/);
 });
 
 test("send attachments by base64 and URL, to a group chat", async () => {

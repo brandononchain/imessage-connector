@@ -1,6 +1,6 @@
 // Builds a small chat.db with the same tables and columns macOS Messages uses, in WAL mode like the real one.
 import { DatabaseSync } from "node:sqlite";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const APPLE_EPOCH = 978_307_200;
@@ -44,7 +44,9 @@ const SCHEMA = `
   CREATE TABLE message (ROWID INTEGER PRIMARY KEY, guid TEXT, text TEXT, attributedBody BLOB, handle_id INTEGER DEFAULT 0,
     service TEXT, date INTEGER, is_from_me INTEGER, cache_has_attachments INTEGER DEFAULT 0,
     associated_message_type INTEGER DEFAULT 0, item_type INTEGER DEFAULT 0,
-    error INTEGER DEFAULT 0, is_sent INTEGER DEFAULT 0, is_delivered INTEGER DEFAULT 0);
+    error INTEGER DEFAULT 0, is_sent INTEGER DEFAULT 0, is_delivered INTEGER DEFAULT 0,
+    date_read INTEGER DEFAULT 0, date_edited INTEGER DEFAULT 0, date_retracted INTEGER DEFAULT 0,
+    thread_originator_guid TEXT, associated_message_guid TEXT, associated_message_emoji TEXT);
   CREATE TABLE chat_message_join (chat_id INTEGER, message_id INTEGER, message_date INTEGER);
   CREATE TABLE chat_handle_join (chat_id INTEGER, handle_id INTEGER);
   CREATE TABLE attachment (ROWID INTEGER PRIMARY KEY, guid TEXT, filename TEXT, mime_type TEXT, transfer_name TEXT, total_bytes INTEGER);
@@ -58,11 +60,14 @@ export function openWriter(path) {
 
 /** Insert one message the way Messages.app does (message row + chat join + attachments). */
 export function insertMessage(db, { chatId, handleId = 0, text = null, body = null, service = "iMessage", ms = Date.now(),
-  fromMe = 0, assoc = 0, item = 0, error = 0, sent = fromMe, delivered = fromMe, files = [] }) {
+  fromMe = 0, assoc = 0, item = 0, error = 0, sent = fromMe, delivered = fromMe, files = [], guid = `guid-${Math.random()}`,
+  readMs = 0, editedMs = 0, retractedMs = 0, threadGuid = null, assocGuid = null, emoji = null }) {
   const { lastInsertRowid } = db
     .prepare(`INSERT INTO message (guid, text, attributedBody, handle_id, service, date, is_from_me, cache_has_attachments,
-      associated_message_type, item_type, error, is_sent, is_delivered) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`)
-    .run(`guid-${Math.random()}`, text, body, handleId, service, appleNs(ms), fromMe, files.length ? 1 : 0, assoc, item, error, sent, delivered);
+      associated_message_type, item_type, error, is_sent, is_delivered, date_read, date_edited, date_retracted,
+      thread_originator_guid, associated_message_guid, associated_message_emoji) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+    .run(guid, text, body, handleId, service, appleNs(ms), fromMe, files.length ? 1 : 0, assoc, item, error, sent, delivered,
+      readMs ? appleNs(readMs) : 0, editedMs ? appleNs(editedMs) : 0, retractedMs ? appleNs(retractedMs) : 0, threadGuid, assocGuid, emoji);
   const id = Number(lastInsertRowid);
   db.prepare("INSERT INTO chat_message_join VALUES (?,?,?)").run(chatId, id, appleNs(ms));
   for (const f of files) {
@@ -106,4 +111,21 @@ export function buildFixture(dir) {
   });
   db.close();
   return path;
+}
+
+/** A minimal Contacts (AddressBook) database in the real layout: <dir>/Sources/<id>/AddressBook-v22.abcddb */
+export function buildContacts(dir, people) {
+  const src = join(dir, "Sources", "ABCD-1234");
+  mkdirSync(src, { recursive: true });
+  const db = new DatabaseSync(join(src, "AddressBook-v22.abcddb"));
+  db.exec(`
+    CREATE TABLE ZABCDRECORD (Z_PK INTEGER PRIMARY KEY, ZFIRSTNAME TEXT, ZLASTNAME TEXT, ZORGANIZATION TEXT, ZNICKNAME TEXT);
+    CREATE TABLE ZABCDPHONENUMBER (Z_PK INTEGER PRIMARY KEY, ZOWNER INTEGER, ZFULLNUMBER TEXT);
+    CREATE TABLE ZABCDEMAILADDRESS (Z_PK INTEGER PRIMARY KEY, ZOWNER INTEGER, ZADDRESS TEXT);`);
+  people.forEach((p, i) => {
+    db.prepare("INSERT INTO ZABCDRECORD VALUES (?,?,?,?,NULL)").run(i + 1, p.first ?? null, p.last ?? null, p.org ?? null);
+    for (const ph of p.phones ?? []) db.prepare("INSERT INTO ZABCDPHONENUMBER (ZOWNER, ZFULLNUMBER) VALUES (?,?)").run(i + 1, ph);
+    for (const e of p.emails ?? []) db.prepare("INSERT INTO ZABCDEMAILADDRESS (ZOWNER, ZADDRESS) VALUES (?,?)").run(i + 1, e);
+  });
+  db.close();
 }

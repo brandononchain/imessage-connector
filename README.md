@@ -4,16 +4,16 @@
 
 **Give your AI agent a phone number.**
 
-An MCP server that lets any agent read and send **iMessage and SMS** from your own number:<br>
-text new numbers, send and receive photos and files, and get new texts the moment they land.
+An MCP server that lets any agent read and send **iMessage and SMS** from your own number,<br>
+with approvals by text, a kill switch, opt-outs, attachments and instant alerts.
 
+[![CI](https://github.com/brandononchain/imessage-connector/actions/workflows/ci.yml/badge.svg)](https://github.com/brandononchain/imessage-connector/actions/workflows/ci.yml)
 [![MCP](https://img.shields.io/badge/MCP-server-000000)](https://modelcontextprotocol.io)
 [![macOS](https://img.shields.io/badge/macOS-13%2B-000000?logo=apple&logoColor=white)](#requirements)
 [![Node](https://img.shields.io/badge/node-%E2%89%A522.13-339933?logo=node.js&logoColor=white)](https://nodejs.org)
-[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](src)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-[Quick start](#-quick-start) · [Tools](#-tools) · [Instant alerts](#-instant-alerts) · [Run it 24/7](#%EF%B8%8F-run-it-247) · [Security](#-security)
+[Quick start](#-quick-start) · [Tools](#-tools) · [Approvals](#-approvals-and-safety) · [Instant alerts](#-instant-alerts) · [Skills](#-skills) · [Run it 24/7](#%EF%B8%8F-run-it-247)
 
 </div>
 
@@ -21,14 +21,16 @@ text new numbers, send and receive photos and files, and get new texts the momen
 
 ## ✨ Why
 
-iPhones have no API for Messages. The only clean way in is a Mac signed in to the same Apple ID. This connector runs on that Mac and turns Messages.app into a small, well-behaved MCP server that any agent can use, including Grok Bot, Claude, Cursor and your own harness.
+iPhones have no API for Messages. The only clean way in is a Mac signed in to the same Apple ID. This connector runs on that Mac and turns Messages.app into a well-behaved MCP server that any agent can use, including Grok Bot, Claude, Cursor and your own harness.
 
-- 📤 **Text anyone.** New numbers included. If a number isn't on iMessage, it falls back to SMS automatically.
-- ✅ **Know it landed.** Every send waits for Messages to confirm and reports `delivered`, `sent`, `pending` or `failed`.
-- 📎 **Attachments both ways.** Send files from a path, a URL or base64. Read received photos, with iPhone HEIC converted to JPEG so models can see them.
-- ⚡ **Instant alerts.** New texts arrive within about a second via a live event stream, a signed webhook, or a tool that blocks until the next message.
-- 🔒 **Local and read-only.** Your history never leaves the Mac except through the tools you call, and the Messages database is never written to.
-- 🪶 **Small.** About 1,300 lines of TypeScript, two runtime dependencies, no native modules.
+- 📤 **Text anyone.** New numbers included, with automatic fallback to SMS when a number isn't on iMessage.
+- ✋ **You stay in charge.** First-time and group texts can wait for you to reply `Y` to an approval text. Text `PAUSE BOT` to stop everything instantly.
+- 🛡️ **Protects your number.** Opt-outs (STOP/START) are handled automatically, first-time texts are spaced out and held during quiet hours, and new recipients are capped per day.
+- ✅ **Know it landed.** Delivery status, read receipts, and a full audit log of every send and approval.
+- ⚡ **Fast.** Sends can return instantly and report back later, full-text search covers your whole history, and new texts reach your agent within about a second.
+- 📎 **Rich messages.** Attachments both ways, voice notes transcribed, tapbacks, edits, unsends, threaded replies and Contacts names.
+- 🧠 **Ships with skills.** Inbox triage, follow-ups and compliant outreach playbooks, as files and as MCP prompts.
+- 🔒 **Local.** Your Messages history is opened read-only and never leaves the Mac except through the tools you call.
 
 ## 🧭 How it works
 
@@ -36,19 +38,21 @@ iPhones have no API for Messages. The only clean way in is a Mac signed in to th
 flowchart LR
     A["🤖 Your agent<br/>Grok Bot · Claude · Cursor"] -- "MCP over HTTPS<br/>Bearer token" --> B
     subgraph Mac["🖥️ Mac signed in to your Apple ID"]
-        B["imessage-connector"] -- "read-only SQL" --> C[("chat.db")]
+        B["imessage-connector"] -- "read-only" --> C[("chat.db")]
+        B -- "queue · opt-outs<br/>audit · search" --> S[("state.db")]
         B -- "AppleScript" --> D["Messages.app"]
         D --> C
     end
     D -- "iMessage" --> E["☁️ Apple"]
     D -- "SMS / MMS relay" --> F["📱 Your iPhone"]
     B -- "webhook · SSE" --> A
+    B -. "approval texts" .-> O["👤 You"]
+    O -. "Y A7K2 · PAUSE BOT" .-> B
 ```
 
-- **Reading** queries `~/Library/Messages/chat.db` directly, read-only. It decodes the `attributedBody` format newer macOS uses and hides tapbacks and system rows.
-- **Sending** drives Messages.app with AppleScript. Message text is passed as arguments, never pasted into the script, so it can't run code.
-- **SMS** goes out through your iPhone using Apple's Text Message Forwarding.
-- **Alerts** come from a file watcher on the database and its write-ahead log, with a 1-second poll as a safety net.
+- **Reading** queries `~/Library/Messages/chat.db` read-only. It decodes the format newer macOS uses for message bodies, and adapts to whichever columns your macOS version has.
+- **Sending** goes through a queue in the connector's own `~/.imessage-connector/state.db`. The queue applies approvals, opt-outs, pacing, quiet hours and schedules, then drives Messages.app with AppleScript. Message text is passed as arguments, never pasted into the script.
+- **Alerts** come from a file watcher on the Messages database, with a 1-second poll as a safety net.
 
 ## 🚀 Quick start
 
@@ -79,7 +83,7 @@ The installer:
 
 macOS requires a person to grant these on screen:
 
-1. **Full Disk Access** for the `node` binary the installer prints: **System Settings › Privacy & Security › Full Disk Access › +**. Then restart the service:
+1. **Full Disk Access** for the `node` binary the installer prints: **System Settings › Privacy & Security › Full Disk Access › +**. This also lets the connector read Contacts names. Then restart the service:
    ```bash
    launchctl kickstart -k gui/$(id -u)/com.imessage-connector
    ```
@@ -91,6 +95,16 @@ Check it:
 curl -s http://127.0.0.1:8787/health
 # {"ok":true,"database_readable":true}
 ```
+
+### Turn on approvals (recommended)
+
+Add your own phone number or Apple ID email to `~/.imessage-connector/env`, then re-run the installer:
+
+```bash
+IMESSAGE_OWNER_HANDLE=+13125550100
+```
+
+From then on, texts to new contacts and group chats wait for your OK. [How approvals work ↓](#-approvals-and-safety)
 
 ## 🔌 Connect your agent
 
@@ -144,61 +158,141 @@ claude mcp add --transport http imessage https://<your-mac>.<tailnet>.ts.net/mcp
 {
   "mcpServers": {
     "imessage": {
-      "command": "node",
-      "args": ["/path/to/imessage-connector/dist/index.js"]
+      "command": "npx",
+      "args": ["-y", "imessage-connector"],
+      "env": { "IMESSAGE_OWNER_HANDLE": "+13125550100" }
     }
   }
 }
 ```
 
+`npx` works once the package is published to npm. Until then, point `command` at `node` and `args` at `/path/to/imessage-connector/dist/index.js`. The terminal or app that launches it needs Full Disk Access.
+
 </details>
 
 ## 🧰 Tools
 
+**Messaging**
+
 | Tool | What it does |
 | --- | --- |
-| `send_message` | Text a phone or email (new or existing), or a group by `chat_id`. Text, attachments, or both. Returns delivery status. |
+| `send_message` | Text a phone or email (new or existing), or a group by `chat_id`. Text, attachments, templates, scheduling. Returns a status and `request_id`. |
 | `wait_for_messages` | Blocks until a new text arrives, then returns it immediately. Filter by chat or person. |
-| `read_messages` | One conversation, oldest first, with attachment info. `since_id` returns only newer messages. |
-| `get_attachment` | A received file. Images come back viewable; other files come back as a resource. |
-| `list_chats` | Recent conversations with participants and the last message |
-| `search_messages` | Text search across all conversations |
-| `get_message` | One message by id, with its latest delivery status |
-| `get_latest_message_id` | Bookmark for `since_id` |
+| `read_messages` | One conversation with attachments, tapbacks, edits, unsends, threaded replies, delivery status and read receipts |
+| `list_chats` | Recent conversations with participants, Contacts names and the last message |
+| `search_messages` | Full-text search across your whole history |
+| `get_message` / `get_latest_message_id` | One message by id; a bookmark for `since_id` |
 
-Set `IMESSAGE_READ_ONLY=1` to remove `send_message` entirely.
+**Media and people**
+
+| Tool | What it does |
+| --- | --- |
+| `get_attachment` | A received file. Photos come back viewable (HEIC converted to JPEG), so the model can read them. |
+| `transcribe_attachment` | Voice note to text, via any Whisper-compatible API. Cached. |
+| `search_contacts` | Find people in the Mac's Contacts by name, company, phone or email |
+
+**Queue, safety and audit**
+
+| Tool | What it does |
+| --- | --- |
+| `get_send_status` / `list_outbox` | Where sends are: awaiting approval, scheduled, queued, delivered, failed… |
+| `cancel_send` | Cancel a send that hasn't gone out |
+| `opt_out` | Stop all future texts to someone. Only they can undo it. |
+| `get_audit_log` | Every request, approval, delivery, opt-out and pause |
+| `get_connector_status` | Paused or running, approval rules, queue counts, daily cap, quiet hours, search index |
+
+`IMESSAGE_READ_ONLY=1` removes every tool that can send.
 
 ### Sending
 
 ```jsonc
 // send_message
 {
-  "to": "(312) 555-0142",          // or "chat_id": "iMessage;+;chat123…" for groups
-  "text": "Your quote is ready 🚗",
-  "service": "auto",                // auto | iMessage | SMS
+  "to": "(312) 555-0142",                    // or "chat_id": "iMessage;+;chat123…" for groups
+  "text": "Hi {{first_name}}, your {{model}} is ready 🚗",
+  "variables": { "model": "Silverado EV" },   // {{first_name}}, {{name}}, {{company}} come from Contacts
   "attachments": [
     { "url": "https://example.com/quote.pdf" },
     { "path": "/Users/me/Desktop/lot.jpg" },
     { "data_base64": "iVBORw0…", "filename": "photo.png" }
-  ]
+  ],
+  "service": "auto",                          // auto | iMessage | SMS
+  "send_at": "2026-12-23T10:00:00-06:00",     // optional, up to 7 days ahead
+  "wait": false                               // return right away; check get_send_status later
 }
 ```
 
 ```jsonc
 // result
 {
-  "status": "delivered",
-  "service": "SMS",
+  "request_id": "6f1c…",
+  "status": "delivered",          // or awaiting_approval, scheduled, queued, sent, pending, failed…
   "to": "+13125550142",
-  "new_recipient": true,
+  "recipient_name": "Mike Ross",
+  "new_recipient": false,
+  "service": "SMS",
   "fell_back_to_sms": true,
   "messages": [ /* the sent rows, with ids */ ]
 }
 ```
 
-With `service: "auto"`:
-- **Known contacts** get whatever you last used with them.
-- **New numbers** try iMessage first and resend as SMS if Messages reports the number isn't on iMessage.
+- **`service: "auto"`:** known contacts get whatever you last used with them. New numbers try iMessage first and resend as SMS if Messages reports the number isn't on iMessage.
+- **`wait`:** by default, a send waits up to about 25 seconds for Messages to confirm. With `wait: false` it returns instantly and the outcome arrives through `get_send_status`, the event stream or the webhook.
+
+## ✋ Approvals and safety
+
+Opt-outs, pacing, quiet hours, the daily cap and the audit log are always on. Approvals and the kill switch turn on when you set `IMESSAGE_OWNER_HANDLE`.
+
+### Approve by text
+
+When a send needs approval, the connector texts you:
+
+> 🤖 Approval needed · #A7K2
+> To: Mike Ross (+13125550142) · new contact
+> “Hi Mike, it's Sam from the dealership…”
+> Reply Y A7K2 to send or N A7K2 to cancel.
+
+Reply `Y A7K2` or `N A7K2`. If only one send is waiting, a plain `Y` or `N` works. Nothing goes out until you answer, and unanswered requests expire after 24 hours.
+
+| Setting | Default | |
+| --- | --- | --- |
+| `IMESSAGE_OWNER_HANDLE` | — | Your phone or email. Turns approvals on. |
+| `IMESSAGE_REQUIRE_APPROVAL` | `new_recipients,groups` | Any of `new_recipients`, `groups`, `attachments`, `all`, or `none` |
+| `IMESSAGE_APPROVAL_TIMEOUT_HOURS` | `24` | Unanswered requests expire |
+
+An agent can't approve its own sends:
+- **Texting you a "Y":** the connector refuses to send approval or control commands to the owner.
+- **The admin API:** it uses its own token (`IMESSAGE_ADMIN_TOKEN`), which must differ from the agent's.
+
+### Kill switch
+
+Text **`PAUSE BOT`** from your phone and nothing more is sent: queued, scheduled and approved sends all wait. Text **`RESUME BOT`** to continue, or **`BOT STATUS`** for counts.
+
+### Opt-outs
+
+When anyone replies **STOP**, **UNSUBSCRIBE**, **CANCEL**, **END** or **QUIT**:
+- **Recorded:** the connector saves the opt-out and cancels anything queued for that person.
+- **Refused from then on:** every future send to them is rejected.
+- **Undo:** only the person can reverse it, by texting **START**, or you can through the admin API.
+- **Optional reply:** set `IMESSAGE_OPT_OUT_REPLY` to send one confirmation text.
+
+Agents can opt people out too (`opt_out`), for example after "not interested" or "wrong number".
+
+### Pacing, quiet hours and caps
+
+These apply to first-time recipients only. Texts to people you've talked with go out right away.
+
+| Setting | Default | |
+| --- | --- | --- |
+| `IMESSAGE_NEW_RECIPIENT_INTERVAL_SEC` | `30` | Average gap between first-time texts (±30% jitter) |
+| `IMESSAGE_QUIET_HOURS` | `21:00-08:00` | First-time texts wait until the window ends. `off` to disable. |
+| `IMESSAGE_TIMEZONE` | system | Time zone for quiet hours, e.g. `America/Chicago` |
+| `IMESSAGE_MAX_NEW_RECIPIENTS_PER_DAY` | `100` | Rolling 24h cap, counting queued sends. `0` = no cap. |
+| `IMESSAGE_ALLOWED_RECIPIENTS` | *anyone* | Optional allowlist |
+
+### Audit log
+
+Every request, approval, rejection, expiry, delivery, failure, opt-out, opt-in and pause is recorded with a timestamp. Read it with `get_audit_log`, or `GET /admin/audit`.
 
 ## ⚡ Instant alerts
 
@@ -210,12 +304,17 @@ Pick whichever fits your agent. All three work at once.
 curl -N -H "Authorization: Bearer $TOKEN" https://<your-mac>/events
 # id: 48213
 # event: message
-# data: {"id":48213,"from":"+13125550142","text":"Running 10 min late", …}
+# data: {"id":48213,"from":"+13125550142","contact_name":"Mike Ross","text":"Running 10 min late", …}
+#
+# event: send.updated
+# data: {"request_id":"6f1c…","status":"delivered", …}
 ```
 
-Reconnects send `Last-Event-ID` and replay anything missed. Add `?include_from_me=1` to include your own sends.
+- **Event types:** `message`, `send.updated`, `opt_out`, `opt_in`, `bot.paused` and `bot.resumed`.
+- **Choose events:** pick with `?events=message.received,send.updated`, and add `?include_from_me=1` for your own sends.
+- **Reconnects:** send `Last-Event-ID` and replay any messages missed.
 
-**2 · Signed webhook.** Set `IMESSAGE_WEBHOOK_URL` and `IMESSAGE_WEBHOOK_SECRET`. The connector POSTs each new text, retrying up to 3 times:
+**2 · Signed webhook.** Set `IMESSAGE_WEBHOOK_URL` and `IMESSAGE_WEBHOOK_SECRET`. The connector POSTs the same events as `{"type": "message.received", ...}`, retrying up to 3 times:
 
 ```js
 // verify in your receiver
@@ -224,6 +323,28 @@ if (req.headers["x-imessage-signature"] !== expected) return res.status(401).end
 ```
 
 **3 · `wait_for_messages`.** Lets the agent block until the next text arrives, with no extra setup.
+
+## 🧠 Skills
+
+The [`skills/`](skills) folder has ready-made playbooks. Each one is a `SKILL.md` you can add to Claude or any agent that supports skills, and each is also served as an MCP prompt, so many clients show them as slash commands.
+
+| Skill | MCP prompt | What it does |
+| --- | --- | --- |
+| [Inbox triage](skills/imessage-inbox-triage/SKILL.md) | `inbox_triage` | Sorts recent texts into needs-a-reply, FYI and ignore, then drafts replies for your approval |
+| [Follow-ups](skills/imessage-follow-ups/SKILL.md) | `follow_ups` | Finds who hasn't replied, skips closed threads, drafts specific nudges and schedules them |
+| [Outreach](skills/imessage-outreach/SKILL.md) | `outreach` | Consent, personalization, STOP language, pacing and reply handling for first-time texting |
+
+## 🎙️ Voice notes
+
+Set any OpenAI-compatible speech-to-text endpoint (OpenAI, Groq, a local whisper.cpp server…):
+
+```bash
+IMESSAGE_TRANSCRIBE_URL=https://api.openai.com/v1/audio/transcriptions
+IMESSAGE_TRANSCRIBE_API_KEY=sk-…
+IMESSAGE_TRANSCRIBE_MODEL=whisper-1   # default
+```
+
+iPhone voice notes (`.caf`) are converted with macOS's built-in `afconvert` before upload. Transcripts are cached, so asking twice is free.
 
 ## ☁️ Run it 24/7
 
@@ -241,54 +362,62 @@ The service already starts at login and restarts if it crashes. To keep it reach
    If your agent is on your tailnet, plain Tailscale works without Funnel. Cloudflare Tunnel and ngrok also work.
 3. Use a Mac that stays on: a Mac mini at home, a hosted Mac (MacStadium, AWS EC2 Mac), or a persistent cloud macOS VM.
 
-Logs are in `~/.imessage-connector/connector.log`. To update, re-download the code and re-run the installer; your settings in `~/.imessage-connector/env` are kept.
+Logs are in `~/.imessage-connector/connector.log`. To update, re-download the code and re-run the installer; your settings, queue, opt-outs and audit log in `~/.imessage-connector/` are kept.
 
 ## ⚙️ Configuration
 
-Edit `~/.imessage-connector/env`, then re-run `./scripts/install-macos.sh`.
+Edit `~/.imessage-connector/env`, then re-run `./scripts/install-macos.sh`. Approval, pacing and transcription settings are listed in their sections above.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `IMESSAGE_HTTP_TOKEN` | *generated* | Bearer token for every route except `/health` |
+| `IMESSAGE_HTTP_TOKEN` | *generated* | Bearer token for `/mcp`, `/events` and `/attachments` |
+| `IMESSAGE_ADMIN_TOKEN` | off | Separate token that turns on `/admin` (approve, pause, audit, opt-outs) |
 | `IMESSAGE_HTTP_HOST` / `IMESSAGE_HTTP_PORT` | `0.0.0.0` / `8787` | Bind address |
-| `IMESSAGE_ALLOWED_RECIPIENTS` | *anyone* | Comma-separated allowlist of phones and emails |
-| `IMESSAGE_MAX_NEW_RECIPIENTS_PER_DAY` | `100` | First-time recipients per rolling 24h (`0` = no cap) |
-| `IMESSAGE_READ_ONLY` | `0` | `1` removes `send_message` |
-| `IMESSAGE_WEBHOOK_URL` / `IMESSAGE_WEBHOOK_SECRET` | — | Push new texts to your agent |
+| `IMESSAGE_READ_ONLY` | `0` | `1` removes every tool that can send |
+| `IMESSAGE_WEBHOOK_URL` / `IMESSAGE_WEBHOOK_SECRET` | — | Push events to your agent |
 | `IMESSAGE_WEBHOOK_INCLUDE_FROM_ME` | `0` | Also push your own sends |
-| `IMESSAGE_DELIVERY_TIMEOUT_MS` | `15000` | How long a send waits for confirmation |
+| `IMESSAGE_OPT_OUT_REPLY` | — | One confirmation text when someone opts out |
+| `IMESSAGE_DELIVERY_TIMEOUT_MS` | `15000` | How long a waiting send waits for confirmation |
+| `IMESSAGE_MIN_SEND_INTERVAL_MS` | `1000` | Minimum gap between any two sends |
 | `IMESSAGE_MAX_ATTACHMENT_BYTES` | 100 MB | Per-file send limit |
 | `IMESSAGE_MAX_INLINE_BYTES` | 8 MB | Bigger received files use `GET /attachments/:id` |
+| `IMESSAGE_STATE_DIR` | `~/.imessage-connector` | Queue, opt-outs, audit log, search index |
 
 ### HTTP endpoints
 
 | Route | Auth | Purpose |
 | --- | --- | --- |
 | `POST /mcp` | Bearer | MCP over Streamable HTTP |
-| `GET /events` | Bearer | Live stream of new messages (SSE) |
+| `GET /events` | Bearer | Live stream of messages, send updates, opt-outs, pause/resume (SSE) |
 | `GET /attachments/:id` | Bearer | Download a received file |
+| `GET /admin/outbox?status=…` | Admin | List sends |
+| `POST /admin/outbox/:id/approve`, `/reject`, `/cancel` | Admin | Act on a send |
+| `POST /admin/pause`, `/admin/resume` | Admin | Kill switch |
+| `GET /admin/audit`, `GET /admin/opt-outs`, `DELETE /admin/opt-outs/:handle` | Admin | Audit log and opt-outs |
 | `GET /health` | none | `{"ok":true,"database_readable":true}` |
 
 ## 🔒 Security
 
 This connector can read every text you've ever received and send texts as you. Treat it that way.
 
-- **The token is the only lock.** Keep it out of screenshots and repos. To rotate it, delete `~/.imessage-connector/env` and re-run the installer.
+- **Tokens are the locks.** Keep them out of screenshots and repos. To rotate, delete `~/.imessage-connector/env` and re-run the installer.
 - **Use HTTPS on the public internet.** Tailscale Funnel or a tunnel handles TLS. The server itself speaks plain HTTP and refuses to start in HTTP mode without a token.
-- **Least privilege.** Use `IMESSAGE_ALLOWED_RECIPIENTS` or `IMESSAGE_READ_ONLY` for agents that don't need full access.
-- **Your history is opened read-only,** and sending only ever goes through Messages.app.
+- **Least privilege.** Turn on approvals, and use `IMESSAGE_ALLOWED_RECIPIENTS` or `IMESSAGE_READ_ONLY` for agents that don't need full access.
+- **Separate admin access.** The admin token must differ from the agent token.
+- **Your history is opened read-only.** The connector writes only to its own `state.db`.
 
 Found a vulnerability? Please open a private security advisory on GitHub rather than a public issue.
 
 ## 🤝 Responsible use
 
-You're sending from your personal Apple ID. Apple suspends iMessage on accounts that cold-text in bulk and get reported as junk, which is why new recipients are capped at 100 per day by default. If you text people for business, follow the rules where you are: in the US that includes consent, honoring STOP requests, and quiet hours under the TCPA. Don't use this for spam.
+You're sending from your personal Apple ID. Apple suspends iMessage on accounts that cold-text in bulk and get reported as junk. If you text people for business, follow the rules where you are: in the US that includes consent, honoring STOP requests, and quiet hours under the TCPA. The defaults help, but they don't make spam OK. Don't use this for spam.
 
 ## ⚠️ Limitations
 
-- Needs a real Mac; Messages has no API on iOS.
+- Needs a Mac; Messages has no API on iOS.
 - SMS depends on your iPhone being powered on and online.
-- Can't send tapbacks, edits or unsends, and can't mark messages as read. AppleScript doesn't expose them.
+- Can't send tapbacks, edits or unsends, and can't mark messages as read. AppleScript doesn't expose them. Reading them works.
+- Quiet hours use one time zone (yours), not each recipient's.
 - Carriers compress MMS photos to roughly 1 MB.
 - 10-digit numbers are assumed to be US (+1).
 
@@ -296,18 +425,28 @@ You're sending from your personal Apple ID. Apple suspends iMessage on accounts 
 
 ```bash
 npm ci
-npm test      # 10 end-to-end tests, runs on any OS
-npm run dev   # tsc --watch
+npm test                     # 22 end-to-end tests, runs on any OS
+npm run check:applescript    # compiles the AppleScript with osacompile (macOS)
+npm run dev                  # tsc --watch
 ```
 
-The tests build a synthetic `chat.db` with the real macOS schema and swap in a fake Messages.app. That covers new-number sends, SMS fallback, attachments, live alerts, webhooks and auth without a Mac or an Apple ID.
+The tests build a synthetic `chat.db` and Contacts database with the real macOS schemas, and swap in a fake Messages.app. They cover sending, SMS fallback, approvals by text, the kill switch, opt-outs, pacing, quiet hours, scheduling, attachments, transcription, live alerts, the admin API and the double-send guard, all without a Mac or an Apple ID.
+
+[CI](.github/workflows/ci.yml) runs the suite on Linux and macOS with Node 22 and 24, and compiles the AppleScript on macOS. Pushing a `v*` tag [publishes to npm](.github/workflows/release.yml).
 
 ```
 src/
-├── index.ts          stdio + HTTP server, /events, /attachments
-├── server.ts         MCP tool definitions
+├── index.ts          stdio + HTTP server: /mcp, /events, /attachments, /admin
+├── server.ts         MCP tools and prompts
+├── runtime.ts        wires everything together; event bus
 ├── db.ts             read-only chat.db queries
-├── outbox.ts         sending, delivery tracking, SMS fallback
+├── outbox.ts         send queue: approvals, pacing, schedules, delivery, SMS fallback
+├── control.ts        approve-by-text, kill switch, STOP/START
+├── policy.ts         quiet hours, templates, command parsing
+├── state.ts          the connector's own state.db
+├── search.ts         full-text index
+├── contacts.ts       Contacts names
+├── transcribe.ts     voice notes
 ├── send.ts           AppleScript bridge to Messages.app
 ├── attachments.ts    staging outgoing files, reading received ones
 ├── watcher.ts        instant new-message detection
@@ -315,7 +454,7 @@ src/
 └── attributedBody.ts decoder for macOS's encoded message bodies
 ```
 
-Contributions are welcome. Open an issue to discuss bigger changes, and keep `npm test` green.
+Contributions are welcome. Open an issue to discuss bigger changes, and keep `npm test` green. See the [changelog](CHANGELOG.md).
 
 ## 📄 License
 

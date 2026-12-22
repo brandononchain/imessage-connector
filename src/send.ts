@@ -12,7 +12,7 @@ export type Service = "iMessage" | "SMS";
  * `participant <handle> of <account>` resolves any phone or email, so this works for numbers you've
  * never texted. If it can't, it falls back to an existing 1:1 chat with that handle.
  */
-const SCRIPT = `
+export const SCRIPT = `
 on run argv
   set sendMode to item 1 of argv
   set svcName to item 2 of argv

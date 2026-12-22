@@ -30,6 +30,13 @@ IMESSAGE_HTTP_TOKEN=$(openssl rand -hex 32)
 IMESSAGE_HTTP_HOST=0.0.0.0
 IMESSAGE_HTTP_PORT=8787
 IMESSAGE_MAX_NEW_RECIPIENTS_PER_DAY=100
+# Approvals: your own phone or email. First-time and group texts then wait for you to reply Y <code>.
+# IMESSAGE_OWNER_HANDLE=+13125550100
+# IMESSAGE_REQUIRE_APPROVAL=new_recipients,groups
+# IMESSAGE_QUIET_HOURS=21:00-08:00
+# IMESSAGE_ADMIN_TOKEN=$(openssl rand -hex 32)
+# IMESSAGE_TRANSCRIBE_URL=https://api.openai.com/v1/audio/transcriptions
+# IMESSAGE_TRANSCRIBE_API_KEY=
 # IMESSAGE_ALLOWED_RECIPIENTS=+13125550142,+17085550199
 # IMESSAGE_WEBHOOK_URL=https://your-harness.example.com/hooks/imessage
 # IMESSAGE_WEBHOOK_SECRET=$(openssl rand -hex 16)

@@ -1,28 +1,38 @@
 import { createHmac } from "node:crypto";
+import type { EventEmitter } from "node:events";
 import type { Config } from "./config.js";
-import type { Message } from "./db.js";
-import type { Watcher } from "./watcher.js";
+import type { BusEvent } from "./runtime.js";
 
 /** HMAC-SHA256 of the raw body, hex, sent as `X-iMessage-Signature: sha256=<hex>`. */
 export const sign = (secret: string, body: string) => `sha256=${createHmac("sha256", secret).update(body).digest("hex")}`;
 
-/** POST each new message to IMESSAGE_WEBHOOK_URL, retrying a few times on failure. */
-export function startWebhook(watcher: Watcher, config: Config): void {
+const eventId = (e: BusEvent) =>
+  e.type === "message.received" || e.type === "message.sent"
+    ? String(e.message.id)
+    : e.type === "send.updated"
+      ? `send:${e.send.request_id}:${e.send.status}`
+      : `${e.type}:${"handle" in e ? e.handle : ""}:${Date.now()}`;
+
+/**
+ * POST events to IMESSAGE_WEBHOOK_URL, retrying on failure: new texts (message.received),
+ * queue changes (send.updated), opt-outs (opt_out / opt_in) and pause/resume.
+ */
+export function startWebhook(bus: EventEmitter, config: Config): void {
   const { url, secret, includeFromMe } = config.webhook;
   if (!url) return;
-
-  watcher.on("message", (m: Message) => {
-    if (m.is_from_me && !includeFromMe) return;
-    void post(url, secret, { type: "message.received", message: m });
+  bus.on("event", (e: BusEvent) => {
+    if (e.type === "message.sent" && !includeFromMe) return;
+    void post(url, secret, e);
   });
-  console.error(`[webhook] posting new messages to ${url}`);
+  console.error(`[webhook] posting events to ${url}`);
 }
 
-async function post(url: string, secret: string | null, payload: { type: string; message: Message }) {
+async function post(url: string, secret: string | null, payload: BusEvent) {
   const body = JSON.stringify(payload);
   const headers: Record<string, string> = {
     "content-type": "application/json",
-    "x-imessage-event-id": String(payload.message.id),
+    "x-imessage-event": payload.type,
+    "x-imessage-event-id": eventId(payload),
   };
   if (secret) headers["x-imessage-signature"] = sign(secret, body);
 
@@ -36,5 +46,5 @@ async function post(url: string, secret: string | null, payload: { type: string;
       // network error: retry
     }
   }
-  console.error(`[webhook] gave up delivering message ${payload.message.id}`);
+  console.error(`[webhook] gave up delivering ${payload.type} ${eventId(payload)}`);
 }

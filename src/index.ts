@@ -5,25 +5,30 @@ import { timingSafeEqual } from "node:crypto";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { mimeFor } from "./attachments.js";
-import type { Message } from "./db.js";
-import { createRuntime, type Runtime } from "./runtime.js";
-import { createServer } from "./server.js";
+import { normalizeHandle } from "./handles.js";
+import { createRuntime, type BusEvent, type Runtime } from "./runtime.js";
+import { createServer, VERSION } from "./server.js";
+import type { SendStatus } from "./state.js";
 
-async function readJson(req: IncomingMessage): Promise<unknown> {
-  const chunks: Buffer[] = [];
-  let size = 0;
-  // Generous limit: send_message can carry base64 attachments.
-  for await (const chunk of req) {
-    size += chunk.length;
-    if (size > 150 * 1024 * 1024) throw new Error("Request too large");
-    chunks.push(chunk as Buffer);
-  }
-  return chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : undefined;
+if (process.argv.includes("--version")) {
+  console.log(VERSION);
+  process.exit(0);
 }
 
-function authorized(req: IncomingMessage, token: string): boolean {
-  const header = req.headers.authorization ?? "";
-  const given = Buffer.from(header);
+async function readBody(req: IncomingMessage, limit = 150 * 1024 * 1024): Promise<string> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  // Generous default: send_message can carry base64 attachments.
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > limit) throw new Error("Request too large");
+    chunks.push(chunk as Buffer);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+function bearer(req: IncomingMessage, token: string): boolean {
+  const given = Buffer.from(req.headers.authorization ?? "");
   const wanted = Buffer.from(`Bearer ${token}`);
   return given.length === wanted.length && timingSafeEqual(given, wanted);
 }
@@ -35,7 +40,8 @@ const sendJson = (res: ServerResponse, status: number, data: unknown) =>
 async function handleMcp(rt: Runtime, req: IncomingMessage, res: ServerResponse) {
   if (req.method !== "POST") return res.writeHead(405, { allow: "POST" }).end();
   try {
-    const body = await readJson(req);
+    const raw = await readBody(req);
+    const body = raw ? JSON.parse(raw) : undefined;
     const server = createServer(rt);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
     res.on("close", () => {
@@ -49,14 +55,17 @@ async function handleMcp(rt: Runtime, req: IncomingMessage, res: ServerResponse)
   }
 }
 
+const DEFAULT_EVENTS = ["message.received", "send.updated", "opt_out", "opt_in", "bot.paused", "bot.resumed"];
+
 /**
- * Server-Sent Events stream of new messages: the harness keeps this open and gets each text the
- * instant it lands. Reconnects resume from Last-Event-ID (or ?since=<id>) without gaps.
+ * Server-Sent Events stream. New texts arrive as `event: message` with the message id as the
+ * SSE id, so reconnects resume from Last-Event-ID (or ?since=<id>) without gaps. Queue changes,
+ * opt-outs and pause/resume arrive as their own event types.
  */
 function handleEvents(rt: Runtime, req: IncomingMessage, res: ServerResponse, url: URL) {
-  const includeFromMe = url.searchParams.get("include_from_me") === "1";
+  const types = new Set(url.searchParams.get("events")?.split(",").map((s) => s.trim()).filter(Boolean) ?? DEFAULT_EVENTS);
+  if (url.searchParams.get("include_from_me") === "1") types.add("message.sent");
   const resume = Number(req.headers["last-event-id"] ?? url.searchParams.get("since") ?? 0);
-  const wanted = (m: Message) => includeFromMe || !m.is_from_me;
 
   res.writeHead(200, {
     "content-type": "text/event-stream",
@@ -66,17 +75,23 @@ function handleEvents(rt: Runtime, req: IncomingMessage, res: ServerResponse, ur
   });
   res.write("retry: 3000\n\n");
 
-  let lastSent = resume;
-  const push = (m: Message) => {
-    if (m.id <= lastSent || !wanted(m)) return;
-    lastSent = m.id;
-    res.write(`id: ${m.id}\nevent: message\ndata: ${JSON.stringify(m)}\n\n`);
+  let lastMessage = resume;
+  const push = (e: BusEvent) => {
+    if (!types.has(e.type)) return;
+    if (e.type === "message.received" || e.type === "message.sent") {
+      if (e.message.id <= lastMessage) return;
+      lastMessage = e.message.id;
+      res.write(`id: ${e.message.id}\nevent: message\ndata: ${JSON.stringify(e.message)}\n\n`);
+    } else {
+      const data = e.type === "send.updated" ? e.send : e;
+      res.write(`event: ${e.type}\ndata: ${JSON.stringify(data)}\n\n`);
+    }
   };
 
-  rt.watcher.on("message", push);
+  rt.bus.on("event", push);
   if (resume > 0) {
     try {
-      rt.db().messagesAfter(resume, 1000).forEach(push);
+      for (const m of rt.db().messagesAfter(resume, 1000)) push({ type: m.is_from_me ? "message.sent" : "message.received", message: m });
     } catch (err) {
       res.write(`event: error\ndata: ${JSON.stringify({ error: (err as Error).message })}\n\n`);
     }
@@ -84,7 +99,7 @@ function handleEvents(rt: Runtime, req: IncomingMessage, res: ServerResponse, ur
   const heartbeat = setInterval(() => res.write(": ping\n\n"), 25_000);
   req.on("close", () => {
     clearInterval(heartbeat);
-    rt.watcher.off("message", push);
+    rt.bus.off("event", push);
   });
 }
 
@@ -101,10 +116,54 @@ function handleAttachment(rt: Runtime, res: ServerResponse, id: number) {
   createReadStream(att.path).pipe(res);
 }
 
+/**
+ * Admin API for a dashboard or your own scripts: approve, reject, pause, audit. It uses its own
+ * token (IMESSAGE_ADMIN_TOKEN), so an agent holding the MCP token can never approve its own sends.
+ */
+async function handleAdmin(rt: Runtime, req: IncomingMessage, res: ServerResponse, url: URL) {
+  const path = url.pathname.replace(/^\/admin/, "");
+  const method = req.method ?? "GET";
+  const by = "admin api";
+
+  if (method === "GET" && path === "/outbox") {
+    const status = url.searchParams.get("status")?.split(",").filter(Boolean) as SendStatus[] | undefined;
+    return sendJson(res, 200, rt.outbox.list(status ?? null, Number(url.searchParams.get("limit") ?? 100)));
+  }
+  const action = path.match(/^\/outbox\/([\w-]+)\/(approve|reject|cancel)$/);
+  if (method === "POST" && action) {
+    const [, id, verb] = action;
+    const item = verb === "approve" ? rt.outbox.approve(id, by) : verb === "reject" ? rt.outbox.reject(id, by) : rt.outbox.cancel(id, by);
+    return sendJson(res, 200, rt.outbox.view(item));
+  }
+  if (method === "POST" && (path === "/pause" || path === "/resume")) {
+    const paused = path === "/pause";
+    rt.state.set("paused", paused ? 1 : 0);
+    rt.state.audit(paused ? "bot.paused" : "bot.resumed", { detail: { by } });
+    rt.bus.emit("event", { type: paused ? "bot.paused" : "bot.resumed" } satisfies BusEvent);
+    return sendJson(res, 200, { paused });
+  }
+  if (method === "GET" && path === "/audit") {
+    return sendJson(res, 200, rt.state.auditLog({ limit: Number(url.searchParams.get("limit") ?? 100) }));
+  }
+  if (method === "GET" && path === "/opt-outs") return sendJson(res, 200, rt.state.listOptOuts());
+  const optOut = path.match(/^\/opt-outs\/(.+)$/);
+  if (method === "DELETE" && optOut) {
+    const handle = normalizeHandle(decodeURIComponent(optOut[1]));
+    const removed = rt.state.removeOptOut(handle);
+    if (removed) rt.state.audit("opt_in", { handle, detail: { by } });
+    return sendJson(res, removed ? 200 : 404, { handle, removed });
+  }
+  sendJson(res, 404, { error: "not found" });
+}
+
 function startHttp(rt: Runtime): void {
-  const { host, port, token } = rt.config.http;
+  const { host, port, token, adminToken } = rt.config.http;
   if (!token) {
     console.error("Set IMESSAGE_HTTP_TOKEN before using --http. Anyone who can reach the port could read your texts.");
+    process.exit(1);
+  }
+  if (adminToken && adminToken === token) {
+    console.error("IMESSAGE_ADMIN_TOKEN must differ from IMESSAGE_HTTP_TOKEN, or an agent could approve its own sends.");
     process.exit(1);
   }
 
@@ -120,7 +179,12 @@ function startHttp(rt: Runtime): void {
       }
       return sendJson(res, databaseReadable ? 200 : 503, { ok: databaseReadable, database_readable: databaseReadable });
     }
-    if (!authorized(req, token)) return sendJson(res, 401, { error: "unauthorized" });
+    if (url.pathname.startsWith("/admin")) {
+      if (!adminToken) return sendJson(res, 404, { error: "admin API is off (set IMESSAGE_ADMIN_TOKEN)" });
+      if (!bearer(req, adminToken)) return sendJson(res, 401, { error: "unauthorized" });
+      return void handleAdmin(rt, req, res, url).catch((err) => sendJson(res, 400, { error: (err as Error).message }));
+    }
+    if (!bearer(req, token)) return sendJson(res, 401, { error: "unauthorized" });
     try {
       if (url.pathname === "/mcp") return void handleMcp(rt, req, res);
       if (url.pathname === "/events" && req.method === "GET") return handleEvents(rt, req, res, url);
@@ -131,7 +195,7 @@ function startHttp(rt: Runtime): void {
       if (!res.headersSent) sendJson(res, 500, { error: (err as Error).message });
     }
   }).listen(port, host, () => {
-    console.error(`imessage-connector listening on http://${host}:${port} (/mcp, /events, /attachments/:id)`);
+    console.error(`imessage-connector ${VERSION} listening on http://${host}:${port} (/mcp, /events, /attachments/:id${adminToken ? ", /admin" : ""})`);
   });
 }
 

@@ -1,6 +1,6 @@
 # Setup guide
 
-A step-by-step walkthrough, with screenshots, from a fresh Mac to an agent that can text. It takes about 10 minutes.
+A step-by-step walkthrough, with screenshots, from a fresh Mac to an agent that can text, with approvals turned on. It takes about 10 minutes.
 
 You'll need:
 - A Mac, physical or a cloud macOS VM, on macOS 13 or later, with Node.js 22.13+ (`brew install node`).
@@ -121,6 +121,20 @@ sudo pmset -a sleep 0 disksleep 0
 
 Then turn on **automatic login** in **System Settings › Users & Groups**. The connector starts at login and restarts itself if it crashes, and Tailscale and Funnel come back after a reboot.
 
+## 9. Turn on approvals (recommended)
+
+Add your own phone number or Apple ID email to `~/.imessage-connector/env`:
+
+```bash
+IMESSAGE_OWNER_HANDLE=+13125550100
+```
+
+Then re-run `./scripts/install-macos.sh`. From now on:
+- **New contacts and group chats:** texts to them wait for you. The connector texts you an approval request with a code, and you reply `Y <code>` to send or `N <code>` to cancel.
+- **Kill switch:** text `PAUSE BOT` to stop all sending, and `RESUME BOT` to continue.
+
+Opt-outs, pacing and quiet hours work with or without this. See [Approvals and safety](../README.md#-approvals-and-safety) for every setting.
+
 ---
 
 ## Troubleshooting
@@ -133,6 +147,8 @@ Then turn on **automatic login** in **System Settings › Users & Groups**. The 
 | iMessage works but SMS fails | Text Message Forwarding is off, or the iPhone is offline. |
 | `401 unauthorized` | The header must be exactly `Bearer <token>`, with the current token. |
 | Agent can't reach the URL | Check Funnel is running: `tailscale funnel status`. |
+| Approval texts never arrive | Check `IMESSAGE_OWNER_HANDLE` is your number or Apple ID email, then re-run the installer. |
+| A send says `awaiting_approval` | It's waiting for your `Y <code>` reply. See step 9. |
 | iMessage won't activate on a cloud Mac | Some virtual Macs can't activate iMessage with Apple. Try another host or physical hardware. |
 
 Logs are in `~/.imessage-connector/connector.log`.
