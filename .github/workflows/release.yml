@@ -1,6 +1,7 @@
 name: Release
 
-# Push a tag like v0.3.0 to publish to npm. Needs an NPM_TOKEN repository secret.
+# Publishes to npm when a v* tag is created: push one, or draft a release with a new tag on github.com.
+# Needs an NPM_TOKEN repository secret.
 on:
   push:
     tags: ["v*"]
@@ -26,7 +27,7 @@ jobs:
       - run: npm publish --provenance --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-      - name: GitHub release
-        run: gh release create "$GITHUB_REF_NAME" --generate-notes
+      - name: GitHub release (skipped if you already made one on github.com)
+        run: gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
