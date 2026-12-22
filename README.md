@@ -54,9 +54,11 @@ flowchart LR
 
 ### Requirements
 
-- A Mac on macOS 13 or later, signed in to Messages with your Apple ID. Real hardware: Apple often won't activate iMessage inside a VM.
+- A Mac on macOS 13 or later, signed in to Messages with your Apple ID. A cloud macOS VM works too; a few hosts can't activate iMessage, so test it first.
 - Node.js 22.13 or later (`brew install node`).
 - For SMS: an iPhone on the same Apple ID, with **Settings › Apps › Messages › Text Message Forwarding** turned on for the Mac.
+
+> 📸 **New to this?** Follow the [step-by-step setup guide](docs/SETUP.md), with a screenshot for each step.
 
 ### Install
 
@@ -237,7 +239,7 @@ The service already starts at login and restarts if it crashes. To keep it reach
    tailscale funnel --bg 8787        # → https://<your-mac>.<tailnet>.ts.net
    ```
    If your agent is on your tailnet, plain Tailscale works without Funnel. Cloudflare Tunnel and ngrok also work.
-3. Use **real Mac hardware**: a Mac mini at home, or a hosted Mac from a provider like MacStadium or AWS EC2 Mac.
+3. Use a Mac that stays on: a Mac mini at home, a hosted Mac (MacStadium, AWS EC2 Mac), or a persistent cloud macOS VM.
 
 Logs are in `~/.imessage-connector/connector.log`. To update, re-download the code and re-run the installer; your settings in `~/.imessage-connector/env` are kept.
 
