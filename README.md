@@ -12,10 +12,15 @@ with approvals by text, a kill switch, opt-outs, attachments and instant alerts.
 [![macOS](https://img.shields.io/badge/macOS-13%2B-000000?logo=apple&logoColor=white)](#requirements)
 [![Node](https://img.shields.io/badge/node-%E2%89%A522.13-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![npm](https://img.shields.io/npm/v/imessage-connector)](https://www.npmjs.com/package/imessage-connector)
 
-[Quick start](#-quick-start) · [Tools](#-tools) · [Approvals](#-approvals-and-safety) · [Instant alerts](#-instant-alerts) · [Skills](#-skills) · [Run it 24/7](#%EF%B8%8F-run-it-247)
+[Quick start](#-quick-start) · [Tools](#-tools) · [Approvals](#-approvals-and-safety) · [Instant alerts](#-instant-alerts) · [Skills](#-skills) · [Run it 24/7](#%EF%B8%8F-run-it-247) · [Roadmap](#-roadmap)
 
 </div>
+
+<p align="center">
+  <img src="docs/images/approval-demo.gif" alt="Approval by text: the agent drafts a message to a new contact, you reply Y A7K2, and only then is the text delivered" width="800">
+</p>
 
 ---
 
@@ -166,7 +171,7 @@ claude mcp add --transport http imessage https://<your-mac>.<tailnet>.ts.net/mcp
 }
 ```
 
-`npx` works once the package is published to npm. Until then, point `command` at `node` and `args` at `/path/to/imessage-connector/dist/index.js`. The terminal or app that launches it needs Full Disk Access.
+`npx -y imessage-connector` runs the package published on npm. The terminal or app that launches it needs Full Disk Access.
 
 </details>
 
@@ -455,6 +460,15 @@ src/
 ```
 
 Contributions are welcome. Open an issue to discuss bigger changes, and keep `npm test` green. See the [changelog](CHANGELOG.md).
+
+## 🗺️ Roadmap
+
+These are the next openings. Each one is meant to be picked up on its own.
+
+1. **More skills.** Add playbooks beside the three that ship today, such as appointment reminders and delivery follow-ups, as a skill file and an MCP prompt.
+2. **Recipient time zones.** Quiet hours currently use one time zone. Hold a first-time text until morning where that person is.
+3. **One-line install.** A Homebrew formula or install script that checks Node, Full Disk Access, and Messages sign-in before starting the service.
+4. **Richer group sends.** Show who is in a group before an approval goes out, and keep the approval text short when the group is large.
 
 ## 📄 License
 
