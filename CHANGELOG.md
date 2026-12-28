@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0
+
+- **Screen control.** With `MAC_SCREEN_CONTROL=1`, the same `/mcp` connector can see the Mac screen and click, type, scroll, and press keys. Grok Bot needs only the existing connector URL and token.
+
 ## 0.3.0
 
 ### Approvals and safety

@@ -7,9 +7,10 @@ import { normalizeHandle } from "./handles.js";
 import type { SendRequest } from "./outbox.js";
 import type { Runtime } from "./runtime.js";
 import type { SendStatus } from "./state.js";
+import { registerScreenTools } from "./screen-server.js";
 import { isAudio, transcribe } from "./transcribe.js";
 
-export const VERSION = "0.3.0";
+export const VERSION = "0.4.0";
 
 type Content =
   | { type: "text"; text: string }
@@ -386,6 +387,8 @@ export function createServer(rt: Runtime): McpServer {
       }),
     );
   }
+
+  if (config.screen.enabled) registerScreenTools(server, config);
 
   // ---------- Prompts (the bundled skills) ----------
 

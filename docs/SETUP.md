@@ -113,6 +113,8 @@ grep IMESSAGE_HTTP_TOKEN ~/.imessage-connector/env
 
 For Claude Code, Cursor and other clients, see [Connect your agent](../README.md#-connect-your-agent) in the README.
 
+To let the same connector see and operate the Mac screen, set `MAC_SCREEN_CONTROL=1` in `~/.imessage-connector/env`, re-run the installer, and grant Screen Recording and Accessibility to the `node` binary. Grok Bot keeps using the `/mcp` URL and the Messages token.
+
 ## 8. Keep it running
 
 ```bash

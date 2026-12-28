@@ -128,6 +128,8 @@ The token is the `IMESSAGE_HTTP_TOKEN` line in `~/.imessage-connector/env`.
 | Run on | Grok Bot's computer |
 | HTTP header | `Authorization` = `Bearer <token>` |
 
+The same connector can also see and operate the Mac screen. Set `MAC_SCREEN_CONTROL=1` in `~/.imessage-connector/env`, re-run the installer, and grant Screen Recording and Accessibility to the `node` binary. The connector then also offers `screenshot`, `screen_status`, `move`, `click`, `scroll`, `type_text`, and `press_key`.
+
 </details>
 
 <details>
@@ -430,7 +432,7 @@ You're sending from your personal Apple ID. Apple suspends iMessage on accounts 
 
 ```bash
 npm ci
-npm test                     # 22 end-to-end tests, runs on any OS
+npm test                     # end-to-end tests, runs on any OS
 npm run check:applescript    # compiles the AppleScript with osacompile (macOS)
 npm run dev                  # tsc --watch
 ```
@@ -443,6 +445,7 @@ The tests build a synthetic `chat.db` and Contacts database with the real macOS 
 src/
 ├── index.ts          stdio + HTTP server: /mcp, /events, /attachments, /admin
 ├── server.ts         MCP tools and prompts
+├── screen-server.ts  screen, click, and type tools on the same connector
 ├── runtime.ts        wires everything together; event bus
 ├── db.ts             read-only chat.db queries
 ├── outbox.ts         send queue: approvals, pacing, schedules, delivery, SMS fallback

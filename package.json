@@ -1,6 +1,6 @@
 {
   "name": "imessage-connector",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Give your AI agent a phone number: an MCP server for iMessage and SMS with approvals, opt-outs, attachments and instant alerts.",
   "type": "module",
   "license": "MIT",

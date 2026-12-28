@@ -166,7 +166,6 @@ function startHttp(rt: Runtime): void {
     console.error("IMESSAGE_ADMIN_TOKEN must differ from IMESSAGE_HTTP_TOKEN, or an agent could approve its own sends.");
     process.exit(1);
   }
-
   createHttpServer((req, res) => {
     const url = new URL(req.url ?? "/", "http://localhost");
     if (url.pathname === "/health") {
@@ -186,7 +185,7 @@ function startHttp(rt: Runtime): void {
     }
     if (!bearer(req, token)) return sendJson(res, 401, { error: "unauthorized" });
     try {
-      if (url.pathname === "/mcp") return void handleMcp(rt, req, res);
+      if (url.pathname === "/mcp" || url.pathname === "/screen/mcp") return void handleMcp(rt, req, res);
       if (url.pathname === "/events" && req.method === "GET") return handleEvents(rt, req, res, url);
       const att = url.pathname.match(/^\/attachments\/(\d+)$/);
       if (att && req.method === "GET") return handleAttachment(rt, res, Number(att[1]));

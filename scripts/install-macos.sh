@@ -45,6 +45,18 @@ EOF
   echo "==> Created $ENV_FILE with a new access token"
 fi
 
+# Screen control stays off until this flag is set. It uses the same connector and token.
+if ! grep -q 'MAC_SCREEN_CONTROL=' "$ENV_FILE"; then
+  printf '\n# Set to 1 to add screen, click, and type tools to the same connector.\n# MAC_SCREEN_CONTROL=1\n' >> "$ENV_FILE"
+fi
+
+if command -v swiftc >/dev/null; then
+  echo "==> Building the screen helper"
+  swiftc -O "$APP_DIR/scripts/mac-screen.swift" -o "$CONF_DIR/mac-screen"
+else
+  echo "==> swiftc not found; screen control needs Xcode command line tools"
+fi
+
 # Build EnvironmentVariables for the plist from the env file.
 ENV_XML=""
 while IFS='=' read -r key value; do
@@ -99,6 +111,9 @@ Finish these once on the Mac's screen (Screen Sharing / VNC):
   4. Send one test message through the bot and click OK on the "node wants to control Messages" prompt.
   5. Enable automatic login for this user so the service survives reboots
      (System Settings > Users & Groups).
+  6. For screen control, set MAC_SCREEN_CONTROL=1 in $ENV_FILE, re-run this installer, then grant
+     Screen Recording and Accessibility to:
+       $NODE_BIN
 
 Connect the harness:
   MCP URL:      http://<this-mac>:$PORT/mcp

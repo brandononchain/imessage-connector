@@ -41,6 +41,8 @@ export interface Config {
   transcribe: { url: string | null; apiKey: string | null; model: string };
   webhook: { url: string | null; secret: string | null; includeFromMe: boolean };
   http: { host: string; port: number; token: string | null; adminToken: string | null };
+  /** Screen, click, and type on the same connector. Off until MAC_SCREEN_CONTROL=1. */
+  screen: { enabled: boolean; helper: string | null };
 }
 
 function list(value: string | undefined): string[] | null {
@@ -115,6 +117,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       port: num(env.IMESSAGE_HTTP_PORT, 8787),
       token: env.IMESSAGE_HTTP_TOKEN || null,
       adminToken: env.IMESSAGE_ADMIN_TOKEN || null,
+    },
+    screen: {
+      // MAC_SCREEN_TOKEN still turns this on, so an earlier setup keeps working.
+      enabled: flag(env.MAC_SCREEN_CONTROL) || !!env.MAC_SCREEN_TOKEN,
+      helper: env.MAC_SCREEN_HELPER || null,
     },
   };
 }
