@@ -41,6 +41,8 @@ export interface Config {
   transcribe: { url: string | null; apiKey: string | null; model: string };
   webhook: { url: string | null; secret: string | null; includeFromMe: boolean };
   http: { host: string; port: number; token: string | null; adminToken: string | null };
+  /** Screen, click, and type. Off until MAC_SCREEN_TOKEN is set. The token must differ from the other tokens. */
+  screen: { token: string | null; helper: string | null };
 }
 
 function list(value: string | undefined): string[] | null {
@@ -115,6 +117,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       port: num(env.IMESSAGE_HTTP_PORT, 8787),
       token: env.IMESSAGE_HTTP_TOKEN || null,
       adminToken: env.IMESSAGE_ADMIN_TOKEN || null,
+    },
+    screen: {
+      token: env.MAC_SCREEN_TOKEN || null,
+      helper: env.MAC_SCREEN_HELPER || null,
     },
   };
 }

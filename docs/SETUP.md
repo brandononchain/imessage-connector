@@ -113,6 +113,8 @@ grep IMESSAGE_HTTP_TOKEN ~/.imessage-connector/env
 
 For Claude Code, Cursor and other clients, see [Connect your agent](../README.md#-connect-your-agent) in the README.
 
+Screen control is a second connector. Uncomment `MAC_SCREEN_TOKEN` in `~/.imessage-connector/env`, re-run the installer, and grant Screen Recording and Accessibility to the `node` binary. Then add a Remote HTTPS connector at `https://<mac-name>.<tailnet>.ts.net/screen/mcp` with `Authorization: Bearer <MAC_SCREEN_TOKEN>`.
+
 ## 8. Keep it running
 
 ```bash

@@ -131,6 +131,24 @@ The token is the `IMESSAGE_HTTP_TOKEN` line in `~/.imessage-connector/env`.
 </details>
 
 <details>
+<summary><b>Grok Bot screen control</b></summary>
+
+Screen, click, and type use a separate connector and a separate token. The Messages token cannot open it.
+
+Set `MAC_SCREEN_TOKEN` in `~/.imessage-connector/env`, re-run `./scripts/install-macos.sh`, and grant Screen Recording and Accessibility to the `node` binary the installer prints.
+
+| Field | Value |
+| --- | --- |
+| Name | `Mac screen` |
+| Type | Remote HTTPS |
+| Server URL | `https://<your-mac>.<tailnet>.ts.net/screen/mcp` |
+| HTTP header | `Authorization` = `Bearer <MAC_SCREEN_TOKEN>` |
+
+Tools: `screenshot`, `screen_status`, `move`, `click`, `scroll`, `type_text`, `press_key`. Coordinates are points from the top-left of the main display.
+
+</details>
+
+<details>
 <summary><b>Claude Code</b></summary>
 
 ```bash
@@ -430,7 +448,7 @@ You're sending from your personal Apple ID. Apple suspends iMessage on accounts 
 
 ```bash
 npm ci
-npm test                     # 22 end-to-end tests, runs on any OS
+npm test                     # end-to-end tests, runs on any OS
 npm run check:applescript    # compiles the AppleScript with osacompile (macOS)
 npm run dev                  # tsc --watch
 ```
@@ -441,8 +459,9 @@ The tests build a synthetic `chat.db` and Contacts database with the real macOS 
 
 ```
 src/
-├── index.ts          stdio + HTTP server: /mcp, /events, /attachments, /admin
+├── index.ts          stdio + HTTP server: /mcp, /events, /attachments, /admin, /screen/mcp
 ├── server.ts         MCP tools and prompts
+├── screen-server.ts  screen, click, and type tools on their own token
 ├── runtime.ts        wires everything together; event bus
 ├── db.ts             read-only chat.db queries
 ├── outbox.ts         send queue: approvals, pacing, schedules, delivery, SMS fallback

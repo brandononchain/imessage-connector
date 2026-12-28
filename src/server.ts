@@ -9,7 +9,7 @@ import type { Runtime } from "./runtime.js";
 import type { SendStatus } from "./state.js";
 import { isAudio, transcribe } from "./transcribe.js";
 
-export const VERSION = "0.3.0";
+export const VERSION = "0.4.0";
 
 type Content =
   | { type: "text"; text: string }

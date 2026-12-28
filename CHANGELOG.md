@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0
+
+- **Screen control.** With `MAC_SCREEN_TOKEN` set, `/screen/mcp` lets a separate connector see the Mac screen and click, type, scroll, and press keys. The Messages token cannot use it. The installer builds the helper and leaves the token commented until you turn it on.
+
 ## 0.3.0
 
 ### Approvals and safety
