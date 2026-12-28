@@ -7,7 +7,6 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { mimeFor } from "./attachments.js";
 import { normalizeHandle } from "./handles.js";
 import { createRuntime, type BusEvent, type Runtime } from "./runtime.js";
-import { createScreenServer } from "./screen-server.js";
 import { createServer, VERSION } from "./server.js";
 import type { SendStatus } from "./state.js";
 
@@ -38,12 +37,12 @@ const sendJson = (res: ServerResponse, status: number, data: unknown) =>
   res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(data));
 
 /** MCP over Streamable HTTP (stateless: one MCP server per request, sharing one runtime). */
-async function handleMcp(rt: Runtime, req: IncomingMessage, res: ServerResponse, screen = false) {
+async function handleMcp(rt: Runtime, req: IncomingMessage, res: ServerResponse) {
   if (req.method !== "POST") return res.writeHead(405, { allow: "POST" }).end();
   try {
     const raw = await readBody(req);
     const body = raw ? JSON.parse(raw) : undefined;
-    const server = screen ? createScreenServer(rt.config) : createServer(rt);
+    const server = createServer(rt);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
     res.on("close", () => {
       void transport.close();
@@ -159,7 +158,6 @@ async function handleAdmin(rt: Runtime, req: IncomingMessage, res: ServerRespons
 
 function startHttp(rt: Runtime): void {
   const { host, port, token, adminToken } = rt.config.http;
-  const screenToken = rt.config.screen.token;
   if (!token) {
     console.error("Set IMESSAGE_HTTP_TOKEN before using --http. Anyone who can reach the port could read your texts.");
     process.exit(1);
@@ -168,11 +166,6 @@ function startHttp(rt: Runtime): void {
     console.error("IMESSAGE_ADMIN_TOKEN must differ from IMESSAGE_HTTP_TOKEN, or an agent could approve its own sends.");
     process.exit(1);
   }
-  if (screenToken && (screenToken === token || screenToken === adminToken)) {
-    console.error("MAC_SCREEN_TOKEN must differ from the Messages and admin tokens, or a Messages agent could control the screen.");
-    process.exit(1);
-  }
-
   createHttpServer((req, res) => {
     const url = new URL(req.url ?? "/", "http://localhost");
     if (url.pathname === "/health") {
@@ -190,14 +183,9 @@ function startHttp(rt: Runtime): void {
       if (!bearer(req, adminToken)) return sendJson(res, 401, { error: "unauthorized" });
       return void handleAdmin(rt, req, res, url).catch((err) => sendJson(res, 400, { error: (err as Error).message }));
     }
-    if (url.pathname === "/screen/mcp") {
-      if (!screenToken) return sendJson(res, 404, { error: "screen control is off (set MAC_SCREEN_TOKEN)" });
-      if (!bearer(req, screenToken)) return sendJson(res, 401, { error: "unauthorized" });
-      return void handleMcp(rt, req, res, true);
-    }
     if (!bearer(req, token)) return sendJson(res, 401, { error: "unauthorized" });
     try {
-      if (url.pathname === "/mcp") return void handleMcp(rt, req, res);
+      if (url.pathname === "/mcp" || url.pathname === "/screen/mcp") return void handleMcp(rt, req, res);
       if (url.pathname === "/events" && req.method === "GET") return handleEvents(rt, req, res, url);
       const att = url.pathname.match(/^\/attachments\/(\d+)$/);
       if (att && req.method === "GET") return handleAttachment(rt, res, Number(att[1]));
@@ -206,7 +194,7 @@ function startHttp(rt: Runtime): void {
       if (!res.headersSent) sendJson(res, 500, { error: (err as Error).message });
     }
   }).listen(port, host, () => {
-    console.error(`imessage-connector ${VERSION} listening on http://${host}:${port} (/mcp, /events, /attachments/:id${adminToken ? ", /admin" : ""}${screenToken ? ", /screen/mcp" : ""})`);
+    console.error(`imessage-connector ${VERSION} listening on http://${host}:${port} (/mcp, /events, /attachments/:id${adminToken ? ", /admin" : ""})`);
   });
 }
 

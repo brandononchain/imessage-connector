@@ -128,23 +128,7 @@ The token is the `IMESSAGE_HTTP_TOKEN` line in `~/.imessage-connector/env`.
 | Run on | Grok Bot's computer |
 | HTTP header | `Authorization` = `Bearer <token>` |
 
-</details>
-
-<details>
-<summary><b>Grok Bot screen control</b></summary>
-
-Screen, click, and type use a separate connector and a separate token. The Messages token cannot open it.
-
-Set `MAC_SCREEN_TOKEN` in `~/.imessage-connector/env`, re-run `./scripts/install-macos.sh`, and grant Screen Recording and Accessibility to the `node` binary the installer prints.
-
-| Field | Value |
-| --- | --- |
-| Name | `Mac screen` |
-| Type | Remote HTTPS |
-| Server URL | `https://<your-mac>.<tailnet>.ts.net/screen/mcp` |
-| HTTP header | `Authorization` = `Bearer <MAC_SCREEN_TOKEN>` |
-
-Tools: `screenshot`, `screen_status`, `move`, `click`, `scroll`, `type_text`, `press_key`. Coordinates are points from the top-left of the main display.
+The same connector can also see and operate the Mac screen. Set `MAC_SCREEN_CONTROL=1` in `~/.imessage-connector/env`, re-run the installer, and grant Screen Recording and Accessibility to the `node` binary. The connector then also offers `screenshot`, `screen_status`, `move`, `click`, `scroll`, `type_text`, and `press_key`.
 
 </details>
 
@@ -459,9 +443,9 @@ The tests build a synthetic `chat.db` and Contacts database with the real macOS 
 
 ```
 src/
-├── index.ts          stdio + HTTP server: /mcp, /events, /attachments, /admin, /screen/mcp
+├── index.ts          stdio + HTTP server: /mcp, /events, /attachments, /admin
 ├── server.ts         MCP tools and prompts
-├── screen-server.ts  screen, click, and type tools on their own token
+├── screen-server.ts  screen, click, and type tools on the same connector
 ├── runtime.ts        wires everything together; event bus
 ├── db.ts             read-only chat.db queries
 ├── outbox.ts         send queue: approvals, pacing, schedules, delivery, SMS fallback

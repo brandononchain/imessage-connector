@@ -2,7 +2,6 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { Config } from "./config.js";
 import { captureScreen, clickScreen, movePointer, pressKey, screenStatus, scrollScreen, typeText } from "./screen.js";
-import { VERSION } from "./server.js";
 
 const fail = (message: string) => ({ content: [{ type: "text" as const, text: message }], isError: true });
 const ok = (data: unknown) => ({
@@ -20,10 +19,8 @@ function guard<A>(fn: (args: A) => unknown | Promise<unknown>) {
   };
 }
 
-/** MCP tools for seeing and operating the Mac screen. Served only on /screen/mcp. */
-export function createScreenServer(config: Config): McpServer {
-  const server = new McpServer({ name: "mac-screen", version: VERSION });
-
+/** Add screen, click, and type tools to an MCP server. */
+export function registerScreenTools(server: McpServer, config: Config): void {
   server.registerTool(
     "screen_status",
     {
@@ -117,6 +114,11 @@ export function createScreenServer(config: Config): McpServer {
     },
     guard(({ key, modifiers }: { key: string; modifiers: string[] }) => pressKey(config, key, modifiers)),
   );
+}
 
+/** Standalone screen server, kept for callers that only need the screen tools. */
+export function createScreenServer(config: Config): McpServer {
+  const server = new McpServer({ name: "mac-screen", version: "0.4.0" });
+  registerScreenTools(server, config);
   return server;
 }

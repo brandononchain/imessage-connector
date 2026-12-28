@@ -45,9 +45,9 @@ EOF
   echo "==> Created $ENV_FILE with a new access token"
 fi
 
-# Screen control stays off until this token exists. It must not reuse the Messages token.
-if ! grep -q 'MAC_SCREEN_TOKEN=' "$ENV_FILE"; then
-  printf '\n# Screen, click, and type for a separate connector. Leave unset to keep screen control off.\n# MAC_SCREEN_TOKEN=%s\n' "$(openssl rand -hex 32)" >> "$ENV_FILE"
+# Screen control stays off until this flag is set. It uses the same connector and token.
+if ! grep -q 'MAC_SCREEN_CONTROL=' "$ENV_FILE"; then
+  printf '\n# Set to 1 to add screen, click, and type tools to the same connector.\n# MAC_SCREEN_CONTROL=1\n' >> "$ENV_FILE"
 fi
 
 if command -v swiftc >/dev/null; then
@@ -111,7 +111,7 @@ Finish these once on the Mac's screen (Screen Sharing / VNC):
   4. Send one test message through the bot and click OK on the "node wants to control Messages" prompt.
   5. Enable automatic login for this user so the service survives reboots
      (System Settings > Users & Groups).
-  6. For screen control, uncomment MAC_SCREEN_TOKEN in $ENV_FILE, re-run this installer, then grant
+  6. For screen control, set MAC_SCREEN_CONTROL=1 in $ENV_FILE, re-run this installer, then grant
      Screen Recording and Accessibility to:
        $NODE_BIN
 
