@@ -4,6 +4,7 @@
 
 - **Screen control.** With `MAC_SCREEN_CONTROL=1`, the same `/mcp` connector can see the Mac screen and click, type, scroll, and press keys. Grok Bot needs only the existing connector URL and token.
 - **Wake relay.** An optional Vercel function in `relay/` keeps the connector reachable while a cloud agent's Mac is off, and adds `mac_status` and `wake_mac`.
+- **Fixed:** strict MCP clients rejected results from `send_message`, `get_connector_status` and three other tools, because their output schemas forbade extra fields. A text could be sent and still be reported as an error.
 
 ## 0.3.0
 

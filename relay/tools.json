@@ -189,7 +189,7 @@
         "next_since_id"
       ],
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false
+      "additionalProperties": {}
     },
     "annotations": {
       "readOnlyHint": true
@@ -320,7 +320,7 @@
         "queued"
       ],
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false
+      "additionalProperties": {}
     },
     "annotations": {
       "readOnlyHint": true
@@ -443,7 +443,7 @@
         "new_recipient"
       ],
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false
+      "additionalProperties": {}
     },
     "annotations": {
       "readOnlyHint": true
@@ -609,7 +609,7 @@
         "new_recipient"
       ],
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false
+      "additionalProperties": {}
     },
     "annotations": {
       "readOnlyHint": false,
@@ -691,7 +691,7 @@
         "new_recipient"
       ],
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false
+      "additionalProperties": {}
     },
     "annotations": {
       "readOnlyHint": false,
