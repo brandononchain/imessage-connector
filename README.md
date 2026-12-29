@@ -369,6 +369,26 @@ The service already starts at login and restarts if it crashes. To keep it reach
    If your agent is on your tailnet, plain Tailscale works without Funnel. Cloudflare Tunnel and ngrok also work.
 3. Use a Mac that stays on: a Mac mini at home, a hosted Mac (MacStadium, AWS EC2 Mac), or a persistent cloud macOS VM.
 
+### Wake a Mac that powers off
+
+A Grok Build cloud agent's Mac is shut down between turns, and nothing running on it can turn it back on. The relay in [`relay/`](relay) is a small Vercel function that stays up. Your agent connects to the relay instead of the Mac, with the same token. It forwards every tool call, and adds two tools that work while the Mac is off:
+
+| Tool | What it does |
+| --- | --- |
+| `mac_status` | `awake`, `starting` or `off` |
+| `wake_mac` | Sends the cloud agent a follow-up through the [Cloud Agents API](https://docs.grok.com/build/agents-window/cloud-agent/api/endpoints), which powers its Mac on. Starting takes about 6 minutes, and each wake uses one paid agent turn. |
+
+To set it up, create a Vercel project with `relay` as its root directory and these environment variables, then use `https://<project>.vercel.app/mcp` as the connector URL:
+
+| Variable | Value |
+| --- | --- |
+| `MAC_URL` | The Mac's public address, such as `https://<your-mac>.<tailnet>.ts.net` |
+| `RELAY_TOKEN_SHA256` | SHA-256 of `IMESSAGE_HTTP_TOKEN` in hex: `printf %s "<token>" \| shasum -a 256`. Vercel never stores the token itself. |
+| `GROK_BUILD_AGENT_ID` | The `bc-…` id in the cloud agent's URL |
+| `GROK_BUILD_API_KEY` | A personal Grok Build key from [grok.com/dashboard/api-keys](https://grok.com/dashboard/api-keys) with the **Run agents** permission. A Grok API (`api.grok.com`) key does not work. Save it as a sensitive variable. |
+
+The relay serves `/mcp` only. `/events`, `/attachments` and `/admin` stay on the Mac's own address. Vercel limits a request to 4.5 MB, so send bigger files by `url`.
+
 Logs are in `~/.imessage-connector/connector.log`. To update, re-download the code and re-run the installer; your settings, queue, opt-outs and audit log in `~/.imessage-connector/` are kept.
 
 ## ⚙️ Configuration
@@ -433,6 +453,7 @@ You're sending from your personal Apple ID. Apple suspends iMessage on accounts 
 ```bash
 npm ci
 npm test                     # end-to-end tests, runs on any OS
+npm run relay:tools          # updates the relay's tool list after a tool changes
 npm run check:applescript    # compiles the AppleScript with osacompile (macOS)
 npm run dev                  # tsc --watch
 ```

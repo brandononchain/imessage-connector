@@ -176,6 +176,8 @@ test("full-text search covers encoded bodies and new messages", async () => {
 test("async sends, scheduling, templates, output schema", async () => {
   const { env, sends } = setup();
   const c = await connect(env);
+  await c.listTools(); // the client only checks results against output schemas it has listed
+  assert.equal((await call(c, "get_connector_status")).data.paused, false);
 
   const started = Date.now();
   const queued = await call(c, "send_message", { to: "773-555-0123", text: "Hi {{first_name}}, your {{model}} is ready", variables: { model: "Yukon" }, wait: false });

@@ -1,0 +1,911 @@
+[
+  {
+    "name": "list_chats",
+    "title": "List chats",
+    "description": "Recent iMessage and SMS conversations, newest first, with participants (and their Contacts names) and the last message. Use the returned chat_id with read_messages or send_message.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "default": 20,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "read_messages",
+    "title": "Read messages",
+    "description": "Messages in one conversation, oldest first, with attachments, reactions (tapbacks), edits, unsends, threaded replies (reply_to_id) and, for your own messages, delivery status and read_at. Identify the conversation by chat_id, or by a person's phone number or email. Pass since_id to get only messages newer than that id.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "chat_id": {
+          "description": "chat_id from list_chats",
+          "type": "string"
+        },
+        "handle": {
+          "description": "Phone number or email of the other person",
+          "type": "string"
+        },
+        "limit": {
+          "default": 30,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "since_id": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "search_messages",
+    "title": "Search messages",
+    "description": "Full-text search across all conversations, newest first. Every word must appear.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "minLength": 1
+        },
+        "limit": {
+          "default": 20,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "get_message",
+    "title": "Get message",
+    "description": "One message by id, with its current delivery status and read receipt if you sent it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "get_latest_message_id",
+    "title": "Latest message id",
+    "description": "The newest message id. Pass it as since_id to wait_for_messages or read_messages.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "wait_for_messages",
+    "title": "Wait for new messages",
+    "description": "Blocks until a new text arrives, then returns it right away (or [] after timeout_seconds). Omit since_id to wait for the next message from now. Use next_since_id for the following call.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "since_id": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "timeout_seconds": {
+          "default": 30,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 120
+        },
+        "chat_id": {
+          "description": "Only this conversation",
+          "type": "string"
+        },
+        "handle": {
+          "description": "Only messages from this person",
+          "type": "string"
+        },
+        "include_from_me": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "messages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": {}
+          }
+        },
+        "next_since_id": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "messages",
+        "next_since_id"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": {}
+    },
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "get_attachment",
+    "title": "Get attachment",
+    "description": "Fetch a file from a message by attachment id. Images come back viewable (iPhone HEIC photos are converted to JPEG), so you can read text in them directly; other files come back as a resource. For voice notes, use transcribe_attachment.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "transcribe_attachment",
+    "title": "Transcribe voice message",
+    "description": "Turn a voice message (audio attachment) into text. Results are cached, so asking twice is free.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "Attachment id from read_messages"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "search_contacts",
+    "title": "Search contacts",
+    "description": "Look people up in the Mac's Contacts by name, company, phone or email, so you can text \"Mike from Fleet Services\".",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "minLength": 1
+        },
+        "limit": {
+          "default": 10,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "get_connector_status",
+    "title": "Connector status",
+    "description": "Whether sending is paused, how approvals are set up, queue counts, and search-index progress.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "paused": {
+          "type": "boolean"
+        },
+        "database_readable": {
+          "type": "boolean"
+        },
+        "owner_configured": {
+          "type": "boolean"
+        },
+        "awaiting_approval": {
+          "type": "number"
+        },
+        "queued": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "version",
+        "paused",
+        "database_readable",
+        "owner_configured",
+        "awaiting_approval",
+        "queued"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": {}
+    },
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "list_outbox",
+    "title": "List outbox",
+    "description": "Sends in the queue and their outcomes, newest first: awaiting approval, scheduled, queued, delivered, failed, and so on.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "description": "Only these statuses",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "awaiting_approval",
+              "scheduled",
+              "queued",
+              "sending",
+              "delivered",
+              "sent",
+              "pending",
+              "failed",
+              "rejected",
+              "expired",
+              "cancelled"
+            ]
+          }
+        },
+        "limit": {
+          "default": 50,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        }
+      },
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "get_send_status",
+    "title": "Send status",
+    "description": "Where a send is: awaiting approval, scheduled, queued, delivered, failed… Use the request_id from send_message.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_id"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "awaiting_approval",
+            "scheduled",
+            "queued",
+            "sending",
+            "delivered",
+            "sent",
+            "pending",
+            "failed",
+            "rejected",
+            "expired",
+            "cancelled"
+          ]
+        },
+        "to": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "chat_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "new_recipient": {
+          "type": "boolean"
+        },
+        "approval_code": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_id",
+        "status",
+        "to",
+        "chat_id",
+        "new_recipient"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": {}
+    },
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "get_audit_log",
+    "title": "Audit log",
+    "description": "Every send request, approval, rejection, delivery, opt-out and pause, newest first.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "default": 50,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "handle": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        }
+      },
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "send_message",
+    "title": "Send message",
+    "description": "Text anyone from your Apple ID, including numbers you've never messaged. Use `to` (phone or email) for 1:1, or `chat_id` for an existing chat (required for groups). Attach files by Mac path, URL or base64. service=auto tries iMessage and resends as SMS if the number isn't on iMessage. Text can use {{first_name}}, {{name}}, {{company}} from Contacts plus your own `variables`. send_at schedules it (up to 7 days). wait=false returns immediately with a request_id. Sends may be held for the owner's approval, spaced out, or held during quiet hours: check the returned status.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "to": {
+          "type": "string"
+        },
+        "chat_id": {
+          "type": "string"
+        },
+        "service": {
+          "default": "auto",
+          "type": "string",
+          "enum": [
+            "auto",
+            "iMessage",
+            "SMS"
+          ]
+        },
+        "attachments": {
+          "maxItems": 10,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "description": "File path on the Mac",
+                "type": "string"
+              },
+              "url": {
+                "description": "http(s) URL to download and send",
+                "type": "string"
+              },
+              "data_base64": {
+                "description": "File contents, base64",
+                "type": "string"
+              },
+              "filename": {
+                "description": "Name to send as; required with data_base64 (e.g. quote.pdf)",
+                "type": "string"
+              }
+            }
+          }
+        },
+        "wait": {
+          "default": true,
+          "description": "Wait for Messages to confirm (up to ~25s). false = return right away.",
+          "type": "boolean"
+        },
+        "send_at": {
+          "description": "ISO time to send, e.g. 2026-12-23T10:00:00-06:00",
+          "type": "string"
+        },
+        "variables": {
+          "description": "Values for {{placeholders}} in text",
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "awaiting_approval",
+            "scheduled",
+            "queued",
+            "sending",
+            "delivered",
+            "sent",
+            "pending",
+            "failed",
+            "rejected",
+            "expired",
+            "cancelled"
+          ]
+        },
+        "to": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "chat_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "new_recipient": {
+          "type": "boolean"
+        },
+        "approval_code": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_id",
+        "status",
+        "to",
+        "chat_id",
+        "new_recipient"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": {}
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "cancel_send",
+    "title": "Cancel send",
+    "description": "Cancel a send that hasn't gone out yet (awaiting approval, scheduled or queued).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_id"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "awaiting_approval",
+            "scheduled",
+            "queued",
+            "sending",
+            "delivered",
+            "sent",
+            "pending",
+            "failed",
+            "rejected",
+            "expired",
+            "cancelled"
+          ]
+        },
+        "to": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "chat_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "new_recipient": {
+          "type": "boolean"
+        },
+        "approval_code": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_id",
+        "status",
+        "to",
+        "chat_id",
+        "new_recipient"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": {}
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "opt_out",
+    "title": "Opt someone out",
+    "description": "Stop all future texts to a person, e.g. when they say they're not interested or it's a wrong number. Only they can reverse it, by texting START.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "handle": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "handle"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "screen_status",
+    "title": "Screen size",
+    "description": "Main display size in points. Click and move coordinates use this top-left origin.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "screenshot",
+    "title": "Screenshot",
+    "description": "Capture the Mac screen. The image is returned so the current windows and controls are visible. Coordinates for click use the point size in the text result.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "move",
+    "title": "Move pointer",
+    "description": "Move the pointer to a point on the main display.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "click",
+    "title": "Click",
+    "description": "Click a point on the main display. Use coordinates from the latest screenshot.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "button": {
+          "default": "left",
+          "type": "string",
+          "enum": [
+            "left",
+            "right"
+          ]
+        },
+        "count": {
+          "default": 1,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "scroll",
+    "title": "Scroll",
+    "description": "Scroll at a point. Positive dy scrolls up.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "dy": {
+          "type": "number"
+        },
+        "dx": {
+          "default": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "dy"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "type_text",
+    "title": "Type text",
+    "description": "Type text into the focused field. A newline presses Return.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "press_key",
+    "title": "Press key",
+    "description": "Press one key, optionally with modifiers. Keys include return, tab, escape, delete, space, and the arrow keys.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "modifiers": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "command",
+              "shift",
+              "option",
+              "control"
+            ]
+          }
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  }
+]
