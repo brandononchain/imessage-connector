@@ -22,6 +22,7 @@
     "start:http": "node dist/index.js --http",
     "test": "tsc && node --test --test-concurrency=1 test/*.test.mjs",
     "prepare": "tsc",
+    "relay:tools": "tsc && node scripts/relay-tools.mjs",
     "check:applescript": "node scripts/check-applescript.mjs",
     "prepublishOnly": "npm test"
   },
