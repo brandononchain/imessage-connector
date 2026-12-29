@@ -41,8 +41,8 @@ export function readConfig(env) {
   const config = {
     macUrl: (env.MAC_URL ?? "").replace(/\/+$/, "").replace(/\/mcp$/, ""),
     tokenHash: (env.RELAY_TOKEN_SHA256 ?? "").toLowerCase(),
-    apiKey: env.CURSOR_API_KEY || null,
-    agentId: env.CURSOR_AGENT_ID || null,
+    apiKey: env.GROK_BUILD_API_KEY || null,
+    agentId: env.GROK_BUILD_AGENT_ID || null,
   };
   if (!/^https?:\/\//.test(config.macUrl)) throw new Error("Set MAC_URL to the Mac's public address, such as https://my-mac.example.ts.net.");
   if (!/^[0-9a-f]{64}$/.test(config.tokenHash)) throw new Error("Set RELAY_TOKEN_SHA256 to the SHA-256 of IMESSAGE_HTTP_TOKEN, in hex.");
@@ -85,7 +85,7 @@ export function createRelay({ config, macTools, fetch = globalThis.fetch, now = 
 
   async function agentApi(path = "", init = {}) {
     if (!config.apiKey || !config.agentId) {
-      throw new Error("The relay can't wake the Mac yet: CURSOR_API_KEY or CURSOR_AGENT_ID is not set on it.");
+      throw new Error("The relay can't wake the Mac yet: GROK_BUILD_API_KEY or GROK_BUILD_AGENT_ID is not set on it.");
     }
     const res = await fetch(`${AGENTS_API}/${config.agentId}${path}`, {
       ...init,
@@ -96,9 +96,9 @@ export function createRelay({ config, macTools, fetch = globalThis.fetch, now = 
     if (res.ok) return body;
     const err = new Error(
       res.status === 401 || res.status === 403
-        ? "The wake request was refused: the relay's CURSOR_API_KEY is invalid, expired or lacks permission to run agents."
+        ? "The wake request was refused: the relay's GROK_BUILD_API_KEY is invalid, expired or lacks permission to run agents."
         : res.status === 404
-          ? "The wake request failed: this API key can't see the cloud agent in CURSOR_AGENT_ID."
+          ? "The wake request failed: this API key can't see the cloud agent in GROK_BUILD_AGENT_ID."
           : `The wake request failed (${res.status}): ${body?.error?.message ?? "no details"}`,
     );
     err.code = body?.error?.code;

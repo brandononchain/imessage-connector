@@ -384,8 +384,8 @@ To set it up, create a Vercel project with `relay` as its root directory and the
 | --- | --- |
 | `MAC_URL` | The Mac's public address, such as `https://<your-mac>.<tailnet>.ts.net` |
 | `RELAY_TOKEN_SHA256` | SHA-256 of `IMESSAGE_HTTP_TOKEN` in hex: `printf %s "<token>" \| shasum -a 256`. Vercel never stores the token itself. |
-| `CURSOR_AGENT_ID` | The `bc-…` id in the cloud agent's URL |
-| `CURSOR_API_KEY` | A personal API key that can run agents. Save it as a sensitive variable. |
+| `GROK_BUILD_AGENT_ID` | The `bc-…` id in the cloud agent's URL |
+| `GROK_BUILD_API_KEY` | A personal Grok Build key from [grok.com/dashboard/api-keys](https://grok.com/dashboard/api-keys) with the **Run agents** permission. A Grok API (`api.grok.com`) key does not work. Save it as a sensitive variable. |
 
 The relay serves `/mcp` only. `/events`, `/attachments` and `/admin` stay on the Mac's own address. Vercel limits a request to 4.5 MB, so send bigger files by `url`.
 

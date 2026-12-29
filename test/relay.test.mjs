@@ -13,8 +13,8 @@ const NOW = Date.parse("2026-01-01T12:00:00Z");
 const config = readConfig({
   MAC_URL: "https://mac.test/mcp",
   RELAY_TOKEN_SHA256: createHash("sha256").update("mac-token").digest("hex"),
-  CURSOR_API_KEY: "api-key",
-  CURSOR_AGENT_ID: "bc-1",
+  GROK_BUILD_API_KEY: "api-key",
+  GROK_BUILD_AGENT_ID: "bc-1",
 });
 
 const cleanup = [];
@@ -121,8 +121,8 @@ test("relay: a running or busy agent counts as starting", async () => {
 });
 
 test("relay: failures say what to fix", async () => {
-  assert.match((await (await setup({ up: false, apiStatus: 401 })).call("wake_mac")).error, /CURSOR_API_KEY/);
-  assert.match((await (await setup({ up: false, apiStatus: 404 })).call("wake_mac")).error, /CURSOR_AGENT_ID/);
+  assert.match((await (await setup({ up: false, apiStatus: 401 })).call("wake_mac")).error, /GROK_BUILD_API_KEY/);
+  assert.match((await (await setup({ up: false, apiStatus: 404 })).call("wake_mac")).error, /GROK_BUILD_AGENT_ID/);
   assert.match((await (await setup({ up: false, agent: "ARCHIVED" })).call("wake_mac")).error, /archived/);
   assert.match((await (await setup({ up: true, drop: true })).call("send_message")).error, /may have run/);
   assert.throws(() => readConfig({ MAC_URL: "https://mac.test" }), /RELAY_TOKEN_SHA256/);
