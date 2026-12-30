@@ -729,6 +729,40 @@
     }
   },
   {
+    "name": "icloud_status",
+    "title": "iCloud sign-in status",
+    "description": "Whether Messages and iCloud are signed in on this Mac, and whether the Apple Account password is saved in the keychain. Never returns the password.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "icloud_relogin",
+    "title": "Sign iCloud back in",
+    "description": "If Messages or iCloud logged out, enter the Apple Account password saved in the Mac keychain. Stops if Apple asks for a verification code. Save the password first on the Mac with icloud-save. Never returns the password.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
     "name": "screen_status",
     "title": "Screen size",
     "description": "Main display size in points. Click and move coordinates use this top-left origin.",

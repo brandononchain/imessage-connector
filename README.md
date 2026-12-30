@@ -207,8 +207,18 @@ claude mcp add --transport http imessage https://<your-mac>.<tailnet>.ts.net/mcp
 | `opt_out` | Stop all future texts to someone. Only they can undo it. |
 | `get_audit_log` | Every request, approval, delivery, opt-out and pause |
 | `get_connector_status` | Paused or running, approval rules, queue counts, daily cap, quiet hours, search index |
+| `icloud_status` | Whether Messages and iCloud are signed in, and whether the Apple Account password is saved. Never returns the password. |
+| `icloud_relogin` | Enters the saved Apple Account password if iCloud logged out. Stops if Apple asks for a verification code. |
 
 `IMESSAGE_READ_ONLY=1` removes every tool that can send.
+
+On a virtual Mac, Apple can require the Apple Account password again after the Mac starts on a new host. Save that password in the login keychain, on the Mac itself:
+
+```bash
+node dist/index.js icloud-save
+```
+
+Do not paste the password into chat or into `~/.imessage-connector/env`. After it is saved, set `IMESSAGE_ICLOUD_WATCH=1` and re-run the installer. The connector then re-enters the password if Messages or iCloud logs out. If Apple asks for a verification code, approve it on a trusted device. `icloud_status` and `icloud_relogin` never return the password.
 
 ### Sending
 

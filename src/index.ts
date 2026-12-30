@@ -6,12 +6,32 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { mimeFor } from "./attachments.js";
 import { normalizeHandle } from "./handles.js";
+import { icloudStatus, repairICloud, saveICloudPassword, startICloudWatch } from "./icloud.js";
+import { loadConfig } from "./config.js";
 import { createRuntime, type BusEvent, type Runtime } from "./runtime.js";
 import { createServer, VERSION } from "./server.js";
 import type { SendStatus } from "./state.js";
 
 if (process.argv.includes("--version")) {
   console.log(VERSION);
+  process.exit(0);
+}
+
+const icloudCommand = process.argv[2];
+if (icloudCommand === "icloud-save" || icloudCommand === "icloud-status" || icloudCommand === "icloud-repair") {
+  const config = loadConfig();
+  try {
+    const result =
+      icloudCommand === "icloud-save"
+        ? await saveICloudPassword()
+        : icloudCommand === "icloud-repair"
+          ? await repairICloud(config, { force: true })
+          : await icloudStatus(config);
+    console.log(JSON.stringify(result, null, 2));
+  } catch (err) {
+    console.error((err as Error).message);
+    process.exit(1);
+  }
   process.exit(0);
 }
 
@@ -196,6 +216,7 @@ function startHttp(rt: Runtime): void {
   }).listen(port, host, () => {
     console.error(`imessage-connector ${VERSION} listening on http://${host}:${port} (/mcp, /events, /attachments/:id${adminToken ? ", /admin" : ""})`);
   });
+  startICloudWatch(rt.config);
 }
 
 const rt = createRuntime();
