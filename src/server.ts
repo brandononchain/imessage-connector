@@ -7,6 +7,7 @@ import { normalizeHandle } from "./handles.js";
 import type { SendRequest } from "./outbox.js";
 import type { Runtime } from "./runtime.js";
 import type { SendStatus } from "./state.js";
+import { icloudStatus, repairICloud } from "./icloud.js";
 import { registerScreenTools } from "./screen-server.js";
 import { isAudio, transcribe } from "./transcribe.js";
 
@@ -387,6 +388,31 @@ export function createServer(rt: Runtime): McpServer {
       }),
     );
   }
+
+  server.registerTool(
+    "icloud_status",
+    {
+      title: "iCloud sign-in status",
+      description:
+        "Whether Messages and iCloud are signed in on this Mac, and whether the Apple Account password is saved in the keychain. Never returns the password.",
+      inputSchema: {},
+      annotations: { readOnlyHint: true },
+    },
+    guard(() => icloudStatus(config)),
+  );
+
+  server.registerTool(
+    "icloud_relogin",
+    {
+      title: "Sign iCloud back in",
+      description:
+        "If Messages or iCloud logged out, enter the Apple Account password saved in the Mac keychain. " +
+        "Stops if Apple asks for a verification code. Save the password first on the Mac with icloud-save. Never returns the password.",
+      inputSchema: {},
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+    },
+    guard(() => repairICloud(config, { force: true })),
+  );
 
   if (config.screen.enabled) registerScreenTools(server, config);
 

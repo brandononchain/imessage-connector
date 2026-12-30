@@ -50,6 +50,11 @@ if ! grep -q 'MAC_SCREEN_CONTROL=' "$ENV_FILE"; then
   printf '\n# Set to 1 to add screen, click, and type tools to the same connector.\n# MAC_SCREEN_CONTROL=1\n' >> "$ENV_FILE"
 fi
 
+# Off until the password has been saved with icloud-save. Then the connector re-enters it after a logout.
+if ! grep -q 'IMESSAGE_ICLOUD_WATCH=' "$ENV_FILE"; then
+  printf '\n# Set to 1 after saving the Apple Account password with icloud-save.\n# IMESSAGE_ICLOUD_WATCH=1\n' >> "$ENV_FILE"
+fi
+
 if command -v swiftc >/dev/null; then
   echo "==> Building the screen helper"
   swiftc -O "$APP_DIR/scripts/mac-screen.swift" -o "$CONF_DIR/mac-screen"

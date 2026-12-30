@@ -75,7 +75,7 @@ test("tool list; read-only hides send_message", async () => {
   const names = (await c.listTools()).tools.map((t) => t.name).sort();
   assert.deepEqual(names, [
     "cancel_send", "get_attachment", "get_audit_log", "get_connector_status", "get_latest_message_id",
-    "get_message", "get_send_status", "list_chats", "list_outbox", "opt_out", "read_messages",
+    "get_message", "get_send_status", "icloud_relogin", "icloud_status", "list_chats", "list_outbox", "opt_out", "read_messages",
     "search_contacts", "search_messages", "send_message", "transcribe_attachment", "wait_for_messages",
   ]);
   const prompts = (await c.listPrompts()).prompts.map((p) => p.name).sort();

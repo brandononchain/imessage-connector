@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0
+
+- **iCloud vault.** Save the Apple Account password in the Mac keychain with `node dist/index.js icloud-save`. If Messages or iCloud logs out, the connector can enter that password again. Apple's verification code still has to be approved on a trusted device. The password is never returned by a tool or written to the log.
+
 ## 0.4.0
 
 - **Screen control.** With `MAC_SCREEN_CONTROL=1`, the same `/mcp` connector can see the Mac screen and click, type, scroll, and press keys. Grok Bot needs only the existing connector URL and token.
